@@ -17,6 +17,8 @@
   let pending = null;
   let ranking = null;
   let audience = null;
+  let paslerStage = '';
+  let compareTyumen = false;
   let runVersion = 0;
   let running = false;
   let modalTrigger;
@@ -39,6 +41,31 @@
     const element = el(ordered ? 'ol' : 'ul');
     element.append(...items.map(item => el('li', '', item)));
     return element;
+  }
+
+  function evidenceTable(headers, rows) {
+    const viewport = el('div', 'table-scroll');
+    viewport.tabIndex = 0;
+    viewport.setAttribute('role', 'region');
+    viewport.setAttribute('aria-label', headers.join(' · '));
+    const table = el('table');
+    const header = table.createTHead().insertRow();
+    for (const label of headers) {
+      const cell = el('th', '', label);
+      cell.scope = 'col';
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const values of rows) {
+      const row = body.insertRow();
+      for (const value of values) {
+        const cell = row.insertCell();
+        if (value instanceof Node) cell.append(value);
+        else cell.textContent = value;
+      }
+    }
+    viewport.append(table);
+    return viewport;
   }
 
   function showMessages() {
@@ -73,6 +100,14 @@
   function begin(text, scenario) {
     if (running) return;
     userMessage(text);
+    if (handlePasler(text, scenario)) return;
+    paslerStage = '';
+    compareTyumen = false;
+    if (scenario === 'abortion' || !scenario && /аборт/iu.test(text) && /екатеринбург|свердловск/iu.test(text)) {
+      current = pending = ranking = audience = null;
+      showAbortion();
+      return;
+    }
     if (scenario === 'archive' || !scenario && insights.archiveRequest(text)) {
       current = pending = ranking = audience = null;
       showArchive();
@@ -117,7 +152,7 @@
       showNewReply();
       return;
     }
-    if (settings.analysis) showPlan(settings);
+    if (settings.analysis && !scenarios[settings.scenario].directAnalysis) showPlan(settings);
     else showResults(settings);
   }
 
@@ -193,7 +228,8 @@
     const totalReactions = rows.reduce((sum, row) => sum + row.counts.total, 0);
     const content = assistantMessage();
     content.append(el('h4', '', settings.title));
-    const matchSummary = settings.browse ? 'Публикации из выбранного источника.'
+    const matchSummary = settings.scenario === 'ostrovok' ? 'Разбор контекста упоминаний в иллюстративной выборке.'
+      : settings.browse ? 'Публикации из выбранного источника.'
       : settings.analysis ? 'Собрал обсуждения по вашему вопросу.'
         : `Поиск по ${terms.length === 1 ? 'слову или фразе' : 'ключевым словам'}: ${terms.map(term => `«${term}»`).join(', ')}.`;
     content.append(el('p', '', matchSummary));
@@ -207,8 +243,10 @@
         el('span', '', `Источники · ${number.format(sourceCount)}`),
       );
       if (settings.reactions !== 'none') stats.append(el('span', '', `Реакции · ${number.format(totalReactions)}`));
-      result.append(stats, resultsTable(rows, settings, columns));
-      if (settings.analysis) result.append(analysisPanel(settings, rows));
+      result.append(stats);
+      if (settings.scenario === 'ostrovok' && settings.analysis) result.append(analysisPanel(settings, rows));
+      result.append(resultsTable(rows, settings, columns));
+      if (settings.scenario !== 'ostrovok' && settings.analysis) result.append(analysisPanel(settings, rows));
     } else {
       result.append(el('p', '', 'В доступной выборке нет сообщений по этим условиям. Можно изменить период или расширить круг источников.'));
     }
@@ -341,6 +379,172 @@
     showNewReply();
   }
 
+  function externalLink(text, url) {
+    const link = el('a', 'case-link', text);
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    return link;
+  }
+
+  function handlePasler(text, scenario) {
+    const query = text.trim();
+    const asksPasler = scenario === 'pasler' || !scenario && /паслер/iu.test(query) && /стал|избран|выбор|губернатор|инаугурац|присяг/iu.test(query);
+    if (asksPasler) {
+      current = pending = ranking = audience = null;
+      compareTyumen = false;
+      showPaslerPlan();
+      return true;
+    }
+    if (!paslerStage) return false;
+    if (/серов/iu.test(query)) {
+      showSerovSources();
+      return true;
+    }
+    if (/отдельн\p{L}* срез|сравни (?:оба|обе)|всё равно добавь тюмен/iu.test(query)) {
+      compareTyumen = true;
+      showPaslerCollection('Возьму Свердловскую область основной выборкой. Тюменскую область отмечу как отдельный срез для сравнения.');
+      return true;
+    }
+    if (/тюмен/iu.test(query)) {
+      showPaslerScopeAdvice();
+      return true;
+    }
+    const agreed = /^(?:да|окей|ок|хорошо|согласен|согласна|давай)(?:[\s!.?,]|$)/iu.test(query);
+    if (scenario === 'pasler-result' || /^(?:посчитай|собери|запусти|скачай|покажи (?:результат|отклик|таблицу))/iu.test(query) || paslerStage === 'collect' && agreed) {
+      showPaslerResults();
+      return true;
+    }
+    if (paslerStage === 'scope' && (agreed || /(?:только|оставь)\s+свердловск/iu.test(query))) {
+      compareTyumen = false;
+      showPaslerCollection('Хорошо, берём Свердловскую область.');
+      return true;
+    }
+    return false;
+  }
+
+  function showPaslerPlan() {
+    paslerStage = 'scope';
+    const study = insights.paslerStudy;
+    const content = assistantMessage();
+    content.append(
+      el('h4', '', 'Как изучим отклик на вступление Паслера в должность'),
+      el('p', '', `1. Подберём источники. В каталоге Свердловской области ${study.catalogCount} источник. Проверим весь список. Вот несколько популярных каналов по данным TGStat.`),
+      evidenceTable(['Канал', 'Категория', 'Подписчики'], study.largest.map(([name, handle, category, count]) => [
+        externalLink(name, `https://tgstat.ru/channel/@${handle}`), category || '—', count == null ? '—' : number.format(count),
+      ])),
+      el('p', '', 'Всё правильно? Анализируем отклик в источниках Свердловской области?'),
+      replyActions(
+        button('Да, только Свердловская область', () => begin('Да, только Свердловская область'), 'button primary'),
+        button('Добавим Тюменскую область?', () => begin('Давай ещё Тюменскую область')),
+        button('Учтены каналы Серова?', () => begin('А тут учтены каналы Серова?')),
+      ),
+    );
+    showNewReply();
+  }
+
+  function showPaslerScopeAdvice() {
+    paslerStage = 'scope';
+    const content = assistantMessage();
+    content.append(
+      el('p', '', 'Предлагаю оставить Свердловскую область основной выборкой. Паслер вступил в должность губернатора именно этого региона. Отклик в Тюменской области можно сравнить отдельно.'),
+      replyActions(
+        button('Оставить Свердловскую область', () => begin('Оставь только Свердловскую область'), 'button primary'),
+        button('Добавить отдельный срез', () => begin('Добавь Тюменскую область отдельным срезом')),
+        button('А каналы Серова есть?', () => begin('А тут учтены каналы Серова?')),
+      ),
+    );
+    showNewReply();
+  }
+
+  function showSerovSources() {
+    paslerStage = 'collect';
+    const content = assistantMessage();
+    const catalog = insights.paslerStudy.serov;
+    const channels = el('ul');
+    for (const [name, url] of catalog) {
+      const item = el('li');
+      item.append(externalLink(name, url));
+      channels.append(item);
+    }
+    content.append(el('p', '', 'Да, в свердловском каталоге есть источники из Серова. Например:'), channels);
+    appendPaslerCollection(content);
+    showNewReply();
+  }
+
+  function showPaslerCollection(intro) {
+    paslerStage = 'collect';
+    const content = assistantMessage();
+    content.append(el('p', '', intro));
+    appendPaslerCollection(content);
+    showNewReply();
+  }
+
+  function appendPaslerCollection(content) {
+    const { period } = insights.paslerStudy;
+    content.append(
+      el('p', '', `2. Сверю выгрузку с региональным каталогом и отберу публикации о вступлении Паслера в должность и присяге за ${period}. Соберу их в Excel.`),
+      el('p', '', '3. Посчитаю число и долю реакций по группам. Например, 👍 и ❤️ отнесу к положительным, 👎 и 🤬 — к отрицательным, а 🤡 оставлю в неоднозначных.'),
+      replyActions(button('Собрать публикации и посчитать ↗', () => begin('Собери публикации и посчитай реакции', 'pasler-result'), 'button primary')),
+    );
+  }
+
+  function showPaslerResults() {
+    paslerStage = 'results';
+    const study = insights.paslerStudy;
+    const content = assistantMessage();
+    const groups = Object.entries(demoData.reactionGroups).map(([key, { label }]) => [
+      label, number.format(study.groups[key]), percent.format(study.groups[key] / study.total),
+    ]);
+    content.append(
+      el('h4', '', 'Как отреагировали на вступление Паслера в должность'),
+      el('p', 'result-scope', `Свердловская область · ${study.period}`),
+      el('p', '', `Найдено ${study.posts} публикаций из ${study.sources} источников каталога. В Excel — фрагменты публикаций, ссылки и разметка реакций.`),
+      replyActions(button('Скачать выборку Excel ↓', downloadPaslerWorkbook, 'button primary')),
+      el('p', '', `Всего ${number.format(study.total)} реакций. ${percent.format(study.groups.negative / study.total)} были отрицательными, ${percent.format(study.groups.positive / study.total)} — положительными. Самая частая реакция — 🤡 (${number.format(study.otherExample)}). Она отнесена к неоднозначным.`),
+      evidenceTable(['Группа реакций', 'Количество', 'Доля от всех реакций'], groups),
+      el('p', 'result-scope', 'Срез по выгрузке «Паслер.xlsx». Взяли прямые сообщения о присяге и вступлении в должность. Эти доли описывают отклик на публикации в отобранных источниках.'),
+      externalLink('Дата вступления в должность · Екатеринбургская городская Дума ↗', study.officialSource),
+    );
+    if (compareTyumen) content.append(el('p', '', `В тюменском каталоге ${study.tyumenCount} источников. Для отдельного сравнения нужна выгрузка публикаций о событии из этих источников.`));
+    content.append(el('p', '', 'Что будем исследовать дальше?'));
+    showNewReply();
+  }
+
+  function downloadPaslerWorkbook() {
+    const { rows, groups, period, total, catalogCount, sources } = insights.paslerStudy;
+    const labels = Object.entries(demoData.reactionGroups);
+    saveWorkbook([
+      { name: 'Публикации', rows: [
+        ['Дата', 'Источник', 'Фрагмент публикации', 'Ссылка', 'Реакции всего', ...labels.map(([, item]) => item.label)],
+        ...rows.map(row => [row.date, row.source, row.excerpt, row.url, row.total, ...labels.map(([key]) => row.groups[key])]),
+      ] },
+      { name: 'Реакции', rows: [
+        ['Группа', 'Реакции', 'Доля от всех реакций'],
+        ...labels.map(([key, item]) => [item.label, groups[key], percent.format(groups[key] / total)]),
+        ['Всего', total, '100%'],
+      ] },
+      { name: 'Параметры выборки', rows: [
+        ['Параметр', 'Значение'], ['Регион', 'Свердловская область'], ['Период', period],
+        ['Источники в каталоге', catalogCount], ['Источники с публикациями', sources],
+        ['Документы', 'Паслер.xlsx и региональный каталог Telegram'],
+      ] },
+    ], 'pasler-telegram.xlsx');
+  }
+
+  function showAbortion() {
+    const result = insights.politicalCases.find(item => item.id === 'abortion');
+    const content = assistantMessage();
+    content.append(
+      el('h4', '', '85% реакций были отрицательными'),
+      el('p', 'result-scope', result.region),
+      el('p', '', result.detail),
+      el('p', '', result.note),
+      el('p', 'result-scope', `Источник — ${result.source}`),
+    );
+    showNewReply();
+  }
+
   function showArchive() {
     const { title, total, period, source, rows } = insights.archive;
     const content = assistantMessage();
@@ -349,24 +553,9 @@
       el('p', 'result-scope', period),
       el('p', '', `В региональном архиве ${number.format(total)} записей из каналов и чатов. Среди тем в отчёте чаще всего с региональным маркером встречались снег и гололёд — ${number.format(rows[0][1])} записей. Далее идут аварийное жильё и капремонт, а также состояние дорог.`),
     );
-    const viewport = el('div', 'table-scroll');
-    const table = el('table');
     const heading = ['Тема', 'Записи с маркером региона'];
-    const header = table.createTHead().insertRow();
-    for (const label of heading) {
-      const cell = el('th', '', label);
-      cell.scope = 'col';
-      header.append(cell);
-    }
-    const body = table.createTBody();
-    for (const [topic, count] of rows) {
-      const row = body.insertRow();
-      row.insertCell().textContent = topic;
-      row.insertCell().textContent = number.format(count);
-    }
-    viewport.append(table);
     content.append(
-      viewport,
+      evidenceTable(heading, rows.map(([topic, count]) => [topic, number.format(count)])),
       el('p', 'result-scope', `Источник — ${source}`),
       replyActions(button('Скачать сводку Excel ↓', () => saveWorkbook([
         { name: 'Темы', rows: [heading, ...rows] },
@@ -609,6 +798,8 @@
     running = false;
     send.disabled = false;
     current = pending = ranking = audience = null;
+    paslerStage = '';
+    compareTyumen = false;
     messages.replaceChildren();
     messages.hidden = true;
     welcome.hidden = false;
@@ -629,6 +820,18 @@
       begin(insights.quickPrompts[scenario] || scenarios[scenario].prompt, scenario);
     });
   });
+  const suggestions = document.querySelector('#search-suggestions');
+  for (const scenario of ['pasler', 'negative', 'abortion', 'ostrovok']) {
+    const query = insights.quickPrompts[scenario];
+    const hint = button(query, () => {
+      reset();
+      begin(query, scenario);
+    });
+    const arrow = el('span', '', '↗');
+    arrow.setAttribute('aria-hidden', 'true');
+    hint.append(arrow);
+    suggestions.append(hint);
+  }
   composer.addEventListener('submit', event => {
     event.preventDefault();
     if (running) return;
@@ -674,7 +877,21 @@
   const spotlight = document.querySelector('#spotlight');
   const lightSwitch = document.querySelector('#spotlight-toggle');
   const facts = [...spotlight.querySelectorAll('.spotlight-fact')];
+  const caseNav = document.querySelector('#politics-navigation');
+  const casePages = document.querySelector('#politics-pages');
+  const caseStatus = document.querySelector('#politics-status');
+  const caseLabel = document.querySelector('#politics-region');
+  const caseTitle = document.querySelector('#politics-question');
+  const caseScope = document.querySelector('#politics-scope');
+  const caseDetails = document.querySelector('#politics-details');
+  const caseArchive = document.querySelector('#politics-archive');
+  const { politicalCases } = insights;
+  let caseIndex = 0;
+  let swipeStart;
+
   spotlight.classList.add('ready');
+  lightSwitch.hidden = caseDetails.hidden = caseNav.hidden = false;
+
   function pointLight(x, y, intensity = 1) {
     const bounds = spotlight.getBoundingClientRect();
     const dx = x - bounds.width * .85;
@@ -685,25 +902,80 @@
     spotlight.style.setProperty('--beam-length', `${Math.max(150, Math.hypot(dx, dy) + 185)}px`);
     spotlight.style.setProperty('--beam-intensity', intensity);
     for (const fact of facts) {
-      const distance = Math.hypot(x - (fact.offsetLeft + fact.offsetWidth / 2), y - (fact.offsetTop + fact.offsetHeight / 2));
-      fact.style.setProperty('--reveal', String(Math.max(.08, Math.min(1, 1.6 - distance / 110))));
+      const horizontalDistance = Math.max(fact.offsetLeft - x, x - fact.offsetLeft - fact.offsetWidth, 0);
+      const verticalDistance = Math.max(fact.offsetTop - y, y - fact.offsetTop - fact.offsetHeight, 0);
+      const distance = Math.hypot(horizontalDistance, verticalDistance);
+      fact.style.setProperty('--reveal', String(Math.max(.08, 1 - distance / 92)));
     }
   }
+
+  function restLight() {
+    pointLight(spotlight.clientWidth * .43, spotlight.clientHeight * .41, .68);
+    for (const fact of facts) fact.style.removeProperty('--reveal');
+  }
+
+  function setLight(lit) {
+    spotlight.dataset.lit = String(lit);
+    lightSwitch.setAttribute('aria-pressed', String(lit));
+    lightSwitch.lastElementChild.textContent = lit ? 'Выключить фонарь' : 'Включить фонарь';
+    if (lit) pointLight(spotlight.clientWidth * .42, spotlight.clientHeight * .53);
+    else restLight();
+  }
+
+  function showPoliticalCase(index, announce = true) {
+    caseIndex = (index + politicalCases.length) % politicalCases.length;
+    const selected = politicalCases[caseIndex];
+    caseLabel.textContent = `Политика · ${selected.region}`;
+    caseTitle.textContent = selected.question;
+    caseScope.textContent = selected.scope;
+    facts[0].querySelector('strong').textContent = selected.answer;
+    facts[0].querySelector('span').textContent = selected.result;
+    facts[1].querySelector('span').textContent = selected.method;
+    caseArchive.hidden = !selected.archive;
+    [...casePages.children].forEach((page, position) => page.setAttribute('aria-pressed', String(position === caseIndex)));
+    setLight(false);
+    if (announce) caseStatus.textContent = `Кейс ${caseIndex + 1} из ${politicalCases.length}. ${selected.question}`;
+  }
+
+  politicalCases.forEach(({ tab }, index) => {
+    const page = button(tab, () => showPoliticalCase(index), 'case-page');
+    page.setAttribute('aria-controls', 'politics-slide');
+    casePages.append(page);
+  });
+  document.querySelector('#politics-prev').addEventListener('click', () => showPoliticalCase(caseIndex - 1));
+  document.querySelector('#politics-next').addEventListener('click', () => showPoliticalCase(caseIndex + 1));
+  caseNav.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    showPoliticalCase(caseIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+  });
+  caseDetails.addEventListener('click', () => {
+    const item = politicalCases[caseIndex];
+    const content = el('div', 'case-evidence');
+    content.append(el('p', '', item.detail));
+    if (item.table) content.append(evidenceTable(item.table.headers, item.table.rows));
+    content.append(el('p', '', item.note), el('p', 'result-scope', `Источник — ${item.source}`));
+    openDialog(item.question, caseDetails, content);
+  });
   spotlight.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse') return;
     const bounds = spotlight.getBoundingClientRect();
     pointLight(event.clientX - bounds.left, event.clientY - bounds.top);
   });
   spotlight.addEventListener('pointerleave', () => {
-    pointLight(spotlight.clientWidth * .43, spotlight.clientHeight * .54, .68);
-    for (const fact of facts) fact.style.removeProperty('--reveal');
+    if (spotlight.dataset.lit !== 'true') restLight();
   });
-  lightSwitch.addEventListener('click', () => {
-    const lit = spotlight.dataset.lit !== 'true';
-    spotlight.dataset.lit = String(lit);
-    lightSwitch.setAttribute('aria-pressed', String(lit));
-    lightSwitch.lastElementChild.textContent = lit ? 'Приглушить свет' : 'Подсветить данные';
-    if (lit) pointLight(spotlight.clientWidth * .49, spotlight.clientHeight * .60);
-    else for (const fact of facts) fact.style.removeProperty('--reveal');
+  spotlight.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch' && !event.target.closest('button')) swipeStart = [event.clientX, event.clientY];
   });
+  spotlight.addEventListener('pointerup', event => {
+    if (!swipeStart) return;
+    const [x, y] = swipeStart;
+    swipeStart = null;
+    const delta = event.clientX - x;
+    if (Math.abs(delta) >= 55 && Math.abs(delta) > Math.abs(event.clientY - y) * 1.4) showPoliticalCase(caseIndex + (delta < 0 ? 1 : -1));
+  });
+  spotlight.addEventListener('pointercancel', () => { swipeStart = null; });
+  lightSwitch.addEventListener('click', () => setLight(spotlight.dataset.lit !== 'true'));
+  showPoliticalCase(0, false);
 })();

@@ -45,6 +45,11 @@ const researchDemo = (() => {
         'Разберём, что аудитория обсуждает в связи с каждым форматом.',
       ],
     },
+    ostrovok: {
+      title: 'В каком контексте упоминают «Островок»',
+      terms: ['Островок'],
+      directAnalysis: true,
+    },
     civic: {
       prompt: 'Проанализируй открытые обсуждения городских инициатив и благоустройства.',
       title: 'Обсуждение городских инициатив',
@@ -73,6 +78,7 @@ const researchDemo = (() => {
   ];
   const hints = [
     [/вандал/iu, 'vandal'],
+    [/остров(?:ок|к[аеуиом])|ostrovok/iu, 'ostrovok'],
     [/детск\p{L}*\s+(?:цент[роае]|круж)|кружк|кружок|робототехник|подготовк\p{L}* к школ|родител/iu, 'family'],
     [/стоматолог|зубн\p{L}*\s+(?:клиник|врач)/iu, 'dental'],
     [/реклам|маркетинг/iu, 'marketing'],
@@ -136,10 +142,14 @@ const researchDemo = (() => {
     const namedSearch = query.match(/(?:упоминани\p{L}*|сообщени\p{L}*\s+(?:про|о)|публикаци\p{L}*\s+(?:про|о))\s+(.+?)(?=\s+(?:в Telegram|в телеграме?|по регион|в чатах|в каналах|[вс]\s+(?:екатеринбург|мурманск|омск|казан|свердловск)|за последн|только)|[?!.,;]|$)/iu)?.[1];
     const specific = /найди|поиск|упоминани|покажи|выгруз|подбери|сообщени|публикаци/iu.test(query);
     const open = /как (?:мне|нам|понять|люди|пациенты|выбира|посоветуеш|использ)|у меня бизнес|проанализируй|изучи|разбери|исследу|что важно|есть ли спрос|какие.*(?:выбира|вызыва)/iu.test(query);
-    const analysis = Boolean(scenarioData?.plan && (explicitScenario || open) && !namedSearch && !quoted.length);
+    const analysis = Boolean(
+      scenarioData?.plan && (explicitScenario || open) && !namedSearch && !quoted.length ||
+      scenarioData?.directAnalysis && (explicitScenario || /контекст|негатив|позитив|тональност|разбери/iu.test(query))
+    );
     if (!scenario && !quoted.length && !namedSearch && !specific && tokenize(query).length > 5) return null;
 
-    let terms = quoted.length ? quoted : namedSearch ? [namedSearch.trim()] : scenarioData?.terms;
+    let terms = analysis && scenarioData?.directAnalysis ? scenarioData.terms
+      : quoted.length ? quoted : namedSearch ? [namedSearch.trim()] : scenarioData?.terms;
     if (!terms) {
       const simple = query.replace(/^(?:найди(?:те)?|покажи(?:те)?|выгрузи(?:те)?|подбери(?:те)?|поиск)\s+(?:мне\s+)?/iu, '')
         .replace(/^(?:все\s+)?(?:сообщения|публикации|упоминания)\s*/iu, '')
@@ -198,6 +208,12 @@ const researchDemo = (() => {
   }
 
   const findings = {
+    ostrovok: [
+      ['travel-search', 'Позитивный контекст · поиск отеля', 'Хвалят карту, фильтры и возможность сравнить расположение отелей.'],
+      ['travel-booking', 'Позитивный контекст · бронирование', 'Отмечают быстрое подтверждение и понятную итоговую цену.'],
+      ['travel-cancel', 'Негативный контекст · отмена и возврат', 'Хотят быстрее найти срок бесплатной отмены и понять, когда ждать возврат.'],
+      ['travel-support', 'Негативный контекст · изменение дат', 'Возникает вопрос, кто отвечает за изменение брони: отель или сервис.'],
+    ],
     dental: [
       ['trust', 'Выбор врача', 'В обсуждениях спрашивают об отзывах, знакомстве с врачом и понятном объяснении этапов лечения.'],
       ['price', 'Стоимость', 'Люди хотят до визита узнать цену и состав консультации.'],
