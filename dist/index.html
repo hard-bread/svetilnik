@@ -3,126 +3,136 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f7fc">
-  <meta name="description" content="Светильник — интерактивное демо исследования Telegram. Поиск публикаций, анализ обсуждений и выгрузка таблиц.">
+  <meta name="theme-color" content="#edf8ff">
+  <meta name="description" content="Светильник — исследования открытого Telegram. Анализ публикаций, обсуждений и реакций.">
   <title>Светильник — исследования Telegram</title>
   <link rel="icon" href="torch.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
-  <script src="data.js" defer></script>
-  <script src="research.js" defer></script>
-  <script src="xlsx.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="data.js?v=2" defer></script>
+  <script src="research.js?v=2" defer></script>
+  <script src="insights.js?v=2" defer></script>
+  <script src="xlsx.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <a class="skip" href="#assistant">К ассистенту</a>
   <header class="topbar" id="top">
     <div class="wrap topbar-inner">
-      <a class="brand" href="#top" aria-label="Светильник — главная"><span class="brand-mark" aria-hidden="true">✦</span>Светильник</a>
+      <a class="brand" href="#top" aria-label="Светильник — главная"><span class="brand-mark magnifier" aria-hidden="true"></span>Светильник</a>
       <button class="mobile-menu" type="button" aria-expanded="false" aria-controls="nav">Меню</button>
-      <nav id="nav" aria-label="Основная навигация">
-        <a href="#assistant" aria-current="true">Ассистент</a>
-        <a href="#audiences">Для кого</a>
-        <a href="#method">Методика</a>
-        <a href="#cases">Кейсы</a>
-      </nav>
-      <a class="button primary header-cta" href="#assistant">Открыть демо <span aria-hidden="true">↗</span></a>
+      <nav id="nav" aria-label="Основная навигация"><a href="#cases">Кейсы</a><a href="#assistant">Ассистент</a><a href="#advantages">Преимущества</a><a href="#method">Методика</a></nav>
     </div>
   </header>
+
   <main>
-    <section class="hero wrap" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="signal"></span> ИССЛЕДОВАТЕЛЬСКАЯ ПЛАТФОРМА</p>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <p class="eyebrow hero-label"><span></span> Исследования открытого Telegram</p>
         <h1 id="hero-title">Исследуйте Telegram<br><em>с ИИ-ассистентом</em></h1>
-        <p>Найдите публикации по теме, разберитесь в обсуждениях и скачайте данные для своего исследования.</p>
+        <p class="hero-lead">Найдите публикации по теме, разберитесь в обсуждениях и скачайте данные для своего исследования.</p>
+        <a class="hero-link" href="#cases">Посмотреть кейсы <span aria-hidden="true">↓</span></a>
       </div>
-      <div class="coverage">
-        <div class="coverage-head"><span class="coverage-label"><span class="signal"></span> ЦЕЛЬ ПРОЕКТА</span><span class="coverage-icon" aria-hidden="true">↗</span></div>
-        <strong>Весь открытый<br>Telegram</strong>
-        <p>Доступные каналы, чаты и их публикации в одном поиске.</p>
-        <div class="coverage-legend"><span>Каналы</span><span>Чаты</span><span>Реакции</span></div>
-        <div class="coverage-orbit orbit-one" aria-hidden="true"></div><div class="coverage-orbit orbit-two" aria-hidden="true"></div><div class="coverage-orbit orbit-three" aria-hidden="true"></div>
-        <span class="orbit-star" aria-hidden="true">✦</span>
+      <div class="hero-shapes shape-left" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="hero-shapes shape-right" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+
+    <section class="wrap section cases" id="cases" aria-labelledby="cases-title">
+      <div class="section-title"><h2 id="cases-title">Исследовательские кейсы</h2><p>Посмотрите, какие вопросы можно задать данным Telegram.</p></div>
+      <article class="politics-case">
+        <div class="politics-copy">
+          <div class="case-label">Политика · Мурманская область</div>
+          <h3>Что обсуждают жители региона?</h3>
+          <p>Для Мурманского отделения «Яблока» команда изучила архив открытых каналов и чатов за 2023–2026 годы и выделила темы, которые чаще всего обсуждали в регионе.</p>
+          <a class="case-link" href="#assistant" data-scenario="archive">Посмотреть результаты <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="spotlight" id="spotlight">
+          <div class="spotlight-glow" aria-hidden="true"></div>
+          <div class="spotlight-flash" aria-hidden="true"><i></i></div>
+          <div class="spotlight-fact fact-one"><strong>1,69 млн</strong><span>записей в региональном архиве</span></div>
+          <div class="spotlight-fact fact-two"><strong>7 898</strong><span>записей о снеге и гололёде с упоминанием региона</span></div>
+          <button type="button" class="spotlight-button" id="spotlight-toggle" aria-pressed="false"><span class="light-icon" aria-hidden="true"></span><span>Подсветить данные</span></button>
+        </div>
+      </article>
+      <div class="case-grid">
+        <article class="case-card marketing"><div class="case-label">Маркетинг</div><h3>Как люди реагируют на рекламу?</h3><p>Сравните отклик на короткое видео, карточку услуги и публикацию с отзывом.</p><a class="case-link" href="#assistant" data-scenario="marketing">Сравнить форматы <span aria-hidden="true">↗</span></a></article>
+        <article class="case-card business"><div class="case-label">Бизнес · Из интервью</div><h3>Как пациенты выбирают стоматологию?</h3><p>Разберите, что спрашивают о цене и врачах и какие рекомендации вызывают доверие.</p><a class="case-link" href="#assistant" data-scenario="dental">Разобрать аудиторию <span aria-hidden="true">↗</span></a></article>
+        <article class="case-card science"><div class="case-label">Наука</div><h3>Где обсуждают вандализм?</h3><p>Соберите корпус публикаций и проверьте, как меняется выборка, если искать по описаниям события.</p><a class="case-link" href="#assistant" data-scenario="vandal">Собрать публикации <span aria-hidden="true">↗</span></a></article>
       </div>
     </section>
 
-    <section class="wrap workspace" id="assistant" aria-label="Демонстрационный ИИ-ассистент">
-      <div class="workspace-top">
-        <div class="workspace-title"><span class="app-mark" aria-hidden="true">✦</span><div><h2>Ассистент</h2><p>Поиск и анализ обсуждений</p></div></div>
-        <span class="demo-tag"><span class="signal"></span> Вымышленные данные</span>
-      </div>
-      <div class="workspace-grid">
-        <aside class="sidebar" aria-label="Навигация по демо">
-          <button class="button reset-button" type="button" id="reset"><span aria-hidden="true">＋</span> Новый запрос</button>
-          <div class="sidebar-examples">
-            <p class="small-label">ПОПРОБУЙТЕ</p>
-            <button class="example" type="button" data-scenario="vandal"><span class="example-icon violet" aria-hidden="true">⌕</span><span><strong>Упоминания вандализма</strong><small>Быстрый поиск</small></span><span class="example-arrow" aria-hidden="true">↗</span></button>
-            <button class="example" type="button" data-scenario="family"><span class="example-icon peach" aria-hidden="true">▤</span><span><strong>Детские центры</strong><small>Исследование рынка</small></span><span class="example-arrow" aria-hidden="true">↗</span></button>
+    <section class="assistant-section" id="assistant" aria-labelledby="assistant-title">
+      <div class="wrap">
+        <div class="section-title"><h2 id="assistant-title">Спросите Светильник</h2><p>Сформулируйте вопрос так, как задали бы его аналитику.</p></div>
+        <div class="workspace">
+          <div class="workspace-top">
+            <div class="workspace-title"><span class="app-mark magnifier" aria-hidden="true"></span><div><h3>Ассистент</h3><p>Анализ публикаций и реакций</p></div></div>
+            <button class="source-button" type="button" data-catalog><span aria-hidden="true">▦</span><span>Каталог источников</span><span aria-hidden="true">↗</span></button>
           </div>
-          <button class="source-button" type="button" data-catalog><span aria-hidden="true">▦</span><span>Каталог источников</span><span aria-hidden="true">↗</span></button>
-        </aside>
-        <div class="chat">
-          <div class="chat-scroll" id="chat-scroll">
-            <div class="welcome" id="welcome">
-              <span class="welcome-mark" aria-hidden="true">✦</span>
-              <h3>Что хотите узнать?</h3>
-              <p>Опишите задачу своими словами. Ассистент найдёт упоминания или поможет спланировать исследование.</p>
-              <div class="welcome-actions">
-                <button type="button" class="chip" data-scenario="vandal">Найти упоминания вандализма <span aria-hidden="true">↗</span></button>
-                <button type="button" class="chip" data-scenario="family">Изучить спрос на детские кружки <span aria-hidden="true">↗</span></button>
+          <div class="chat">
+            <div class="chat-scroll" id="chat-scroll">
+              <div class="welcome" id="welcome">
+                <h3>Что хотите узнать?</h3>
+                <div class="welcome-actions">
+                  <button type="button" class="chip" data-scenario="negative">Какая новость вчера собрала больше негатива? <span aria-hidden="true">↗</span></button>
+                  <button type="button" class="chip" data-scenario="audience">Как мне понять свою целевую аудиторию? <span aria-hidden="true">↗</span></button>
+                  <button type="button" class="chip" data-scenario="family">Есть ли спрос на детские кружки в Екатеринбурге? <span aria-hidden="true">↗</span></button>
+                </div>
               </div>
+              <div id="messages" role="log" aria-label="Диалог" aria-live="polite" hidden></div>
             </div>
-            <div id="messages" role="log" aria-label="Диалог" aria-live="polite" hidden></div>
+            <form class="composer" id="composer">
+              <label class="sr-only" for="prompt">Запрос к ассистенту</label>
+              <textarea id="prompt" rows="2" placeholder="Задайте вопрос о публикациях или об исследовании…" maxlength="1200" required></textarea>
+              <button class="send" type="submit" aria-label="Отправить запрос" title="Отправить запрос">↑</button>
+            </form>
+            <div class="chat-footer"><button class="reset-button" id="reset" type="button">＋ Новый запрос</button><p class="chat-note">Прототип · демонстрационная выборка</p></div>
+            <noscript><p class="chat-note">Для работы ассистента требуется JavaScript.</p></noscript>
           </div>
-          <form class="composer" id="composer">
-            <label class="sr-only" for="prompt">Запрос к ассистенту</label>
-            <textarea id="prompt" rows="2" placeholder="Например, найди все упоминания вандализма…" maxlength="750" required></textarea>
-            <button class="send" type="submit" aria-label="Отправить запрос" title="Отправить запрос">↑</button>
-          </form>
-          <p class="chat-note"><span aria-hidden="true">ⓘ</span> Демо имитирует работу ассистента на небольшом наборе вымышленных публикаций.</p>
-          <noscript><p class="chat-note">Для работы демо требуется JavaScript.</p></noscript>
         </div>
       </div>
     </section>
 
-    <section class="wrap section" id="audiences" aria-labelledby="audience-title">
-      <div class="section-title"><p class="eyebrow">СЦЕНАРИИ ИСПОЛЬЗОВАНИЯ</p><h2 id="audience-title">Какие задачи можно решить</h2></div>
-      <div class="audience-grid">
-        <article class="audience"><span class="example-icon violet" aria-hidden="true">⌕</span><h3>Наука</h3><p>Соберите корпус публикаций по теме. Задайте период, регион и тип источников для воспроизводимой выборки.</p><a href="#assistant" data-scenario="vandal">Найти упоминания <span aria-hidden="true">↗</span></a></article>
-        <article class="audience"><span class="example-icon peach" aria-hidden="true">▤</span><h3>Бизнес</h3><p>Поймите, по каким признакам люди выбирают услуги, что вызывает доверие и какие потребности ещё не закрыты.</p><a href="#assistant" data-scenario="family">Изучить спрос <span aria-hidden="true">↗</span></a></article>
-        <article class="audience"><span class="example-icon mint" aria-hidden="true">↗</span><h3>Маркетинг</h3><p>Сравните отклик на форматы публикаций и разберите, что аудитория обсуждает после рекламных запусков.</p><a href="#assistant" data-scenario="marketing">Разобрать отклик <span aria-hidden="true">↗</span></a></article>
-        <article class="audience"><span class="example-icon blue" aria-hidden="true">⌖</span><h3>Политика</h3><p>Посмотрите, какие городские инициативы обсуждают в открытых источниках и какие доводы приводят участники.</p><a href="#assistant" data-scenario="civic">Изучить обсуждения <span aria-hidden="true">↗</span></a></article>
+    <section class="wrap section advantages" id="advantages" aria-labelledby="advantages-title">
+      <div class="section-title"><h2 id="advantages-title">Что даёт Светильник</h2></div>
+      <div class="advantage-grid">
+        <article><span class="advantage-icon" aria-hidden="true">▦</span><h3>Каналы и чаты в одной выборке</h3><p>Сравните, как тему освещают каналы и что о ней пишут в открытых обсуждениях.</p></article>
+        <article><span class="advantage-icon" aria-hidden="true">◉</span><h3>Отклик аудитории по группам</h3><p>Посмотрите количество и долю положительных, отрицательных и неоднозначных реакций под каждой публикацией.</p></article>
+        <article><span class="advantage-icon" aria-hidden="true">↓</span><h3>Проверяемые выводы</h3><p>Откройте публикации, на которых основан вывод, или выгрузите всю выборку с параметрами запроса в Excel.</p></article>
       </div>
     </section>
 
     <section class="method" id="method" aria-labelledby="method-title">
       <div class="wrap method-grid">
         <div class="method-copy">
-          <p class="eyebrow">МЕТОДИКА</p>
-          <h2 id="method-title">От источников<br>к выводам</h2>
-          <p>Цель полной версии — единый каталог всех доступных открытых каналов и чатов Telegram. Каталог объединяет описание, регион, категорию и аудиторию каждого источника. Глубина истории и доступные показатели зависят от источника и периода.</p>
-          <button type="button" class="button method-button" data-catalog>Посмотреть демокаталог <span aria-hidden="true">↗</span></button>
+          <p class="eyebrow">Методика</p>
+          <h2 id="method-title">Как устроено исследование</h2>
+          <p>Цель полной версии — каталог всех доступных открытых каналов и чатов Telegram. Глубина истории и доступные показатели зависят от источника и периода.</p>
+          <button type="button" class="button method-button" data-catalog>Посмотреть каталог источников <span aria-hidden="true">↗</span></button>
         </div>
         <div class="method-details">
           <ol class="method-steps">
-            <li><strong>Собираем выборку</strong><p>Подбираем источники и ищем по словам и фразам. Для исследования явления расширяем список терминов и проверяем контекст.</p></li>
-            <li><strong>Сохраняем контекст</strong><p>В таблицу можно добавить текст, дату, источник, регион, просмотры, пересылки, комментарии и реакции.</p></li>
-            <li><strong>Размечаем реакции</strong><p>Суммируем реакции по группам. Эмодзи отражают отклик на конкретную публикацию. Для выводов учитываем её содержание и состав выборки.</p></li>
+            <li><strong>Задаём границы выборки</strong><p>Выбираем период, регион, категории источников и поисковые выражения.</p></li>
+            <li><strong>Сохраняем первичные данные</strong><p>Включаем доступный текст, даты, источники, просмотры, пересылки, комментарии и реакции.</p></li>
+            <li><strong>Считаем реакции</strong><p>У каждой группы есть количество и доля от всех реакций на публикацию. Контекст помогает понять, на что именно реагирует аудитория.</p></li>
           </ol>
-          <div class="reaction-key" aria-label="Примеры классификации эмодзи">
-            <div><span aria-hidden="true">👍 ❤️ 🔥</span><strong>Положительные</strong></div><div><span aria-hidden="true">👎 😡 🤬</span><strong>Отрицательные</strong></div><div><span aria-hidden="true">👀 🤔 😐</span><strong>Нейтральные</strong></div>
-          </div>
-          <p class="method-note">Для эмодзи без правила предусмотрена группа «Без классификации».</p>
+          <details class="reaction-details"><summary>Справочник реакций <span aria-hidden="true">＋</span></summary><div class="reaction-key" id="reaction-key"></div><p class="method-note">Неоднозначные и пользовательские эмодзи без правила попадают в группу «Без классификации». Доля отрицательных реакций описывает отклик на публикацию в выбранных источниках.</p></details>
         </div>
       </div>
     </section>
 
-    <section class="wrap section cases" id="cases" aria-labelledby="cases-title">
-      <div class="section-title"><p class="eyebrow">ДЕМОНСТРАЦИОННЫЕ КЕЙСЫ</p><h2 id="cases-title">От вопроса до результата</h2></div>
-      <article class="case"><div class="case-tag">Поиск публикаций</div><div><h3>Упоминания вандализма</h3><p>Получите точную выборку, добавьте связанные слова и сравните упоминания по регионам.</p></div><a class="button" href="#assistant" data-scenario="vandal">Открыть кейс <span aria-hidden="true">↗</span></a></article>
-      <article class="case"><div class="case-tag">Анализ обсуждений</div><div><h3>Детские центры Екатеринбурга</h3><p>Соберите обсуждения родителей и выясните, как они выбирают кружки и кому доверяют.</p></div><a class="button" href="#assistant" data-scenario="family">Открыть кейс <span aria-hidden="true">↗</span></a></article>
+    <section class="wrap section trusted" aria-labelledby="trusted-title">
+      <div class="section-title"><h2 id="trusted-title">Нам доверяют</h2></div>
+      <ul class="trusted-grid">
+        <li><strong>Яблоко</strong><span>Мурманское региональное отделение</span></li>
+        <li><strong>Новые люди</strong><span>Свердловское региональное отделение</span></li>
+        <li><strong>Фонд Социум</strong></li>
+        <li><strong>ТАЛЕНТО</strong></li>
+        <li><strong>Белая трость</strong></li>
+        <li><strong>ГИРМАП</strong></li>
+      </ul>
     </section>
   </main>
-  <footer class="footer"><div class="wrap footer-inner"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">✦</span>Светильник</a><p>Демонстрация исследовательской платформы</p><a href="#top">Наверх ↑</a></div></footer>
+  <footer class="footer"><div class="wrap footer-inner"><a class="brand" href="#top"><span class="brand-mark magnifier" aria-hidden="true"></span>Светильник</a><p>Исследования открытого Telegram</p><a href="#top">Наверх ↑</a></div></footer>
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="close" aria-label="Закрыть">×</button></div><div id="dialog-body"></div></dialog>
 </body>
 </html>

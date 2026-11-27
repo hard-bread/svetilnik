@@ -12,8 +12,11 @@
   const dialogTitle = document.querySelector('#dialog-title');
   const dialogBody = document.querySelector('#dialog-body');
   const number = new Intl.NumberFormat('ru-RU');
+  const percent = new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 1 });
   let current = null;
   let pending = null;
+  let ranking = null;
+  let audience = null;
   let runVersion = 0;
   let running = false;
   let modalTrigger;
@@ -59,7 +62,7 @@
     showMessages();
     const message = el('article', 'assistant-message');
     message.setAttribute('aria-label', 'Ассистент');
-    const mark = el('span', 'message-mark', '✦');
+    const mark = el('span', 'message-mark magnifier');
     mark.setAttribute('aria-hidden', 'true');
     const content = el('div', 'message-content');
     message.append(mark, content);
@@ -70,6 +73,17 @@
   function begin(text, scenario) {
     if (running) return;
     userMessage(text);
+    if (scenario === 'archive' || !scenario && insights.archiveRequest(text)) {
+      current = pending = ranking = audience = null;
+      showArchive();
+      return;
+    }
+    const rank = insights.rankRequest(text, ranking);
+    if (rank) {
+      current = pending = audience = null;
+      showRank(rank);
+      return;
+    }
     const active = pending || current;
     const updated = !scenario && refinement(text, active);
     const start = /^(?:да|запускай|запусти|начинай|начни|согласен|согласна|поехали)(?:[\s!.?]|$)/iu.test(text);
@@ -83,14 +97,21 @@
       return;
     }
     const settings = parseRequest(text, scenario);
+    const profile = (!scenario || ['audience', 'dental'].includes(scenario)) && insights.audienceRequest(text, audience);
+    if (profile && !settings?.analysis) {
+      current = pending = ranking = null;
+      showAudience(profile);
+      return;
+    }
     pending = null;
+    ranking = audience = null;
     if (!settings) {
       const content = assistantMessage();
       content.append(
-        el('p', '', 'Какую тему или задачу хотите изучить? Можно указать слово, фразу в кавычках или вопрос, на который хотите ответить.'),
+        el('p', '', 'Какую тему или задачу хотите изучить? Могу подобрать публикации, сравнить отклик на новости или помочь собрать исследование под вашу задачу.'),
         replyActions(
           button('Упоминания вандализма ↗', () => begin(scenarios.vandal.prompt, 'vandal')),
-          button('Детские центры ↗', () => begin(scenarios.family.prompt, 'family')),
+          button('Как изучить свою аудиторию ↗', () => begin(insights.quickPrompts.audience, 'audience')),
         ),
       );
       showNewReply();
@@ -107,7 +128,7 @@
   }
 
   function scopeFor(settings) {
-    const parts = [settings.region || 'Все регионы демо', settings.category || 'Все категории', settings.type || 'Каналы и чаты'];
+    const parts = [settings.region || 'Все регионы выборки', settings.category || 'Все категории', settings.type || 'Каналы и чаты'];
     if (settings.from || settings.to) parts.push(periodFor(settings));
     if (settings.sourceId) parts.push(sources.find(source => source.id === settings.sourceId).name);
     return parts.join(' · ');
@@ -117,7 +138,7 @@
     if (settings.from && settings.to) return `${settings.from} — ${settings.to}`;
     if (settings.from) return `с ${settings.from}`;
     if (settings.to) return `до ${settings.to}`;
-    return 'Весь период демо';
+    return 'Весь доступный период';
   }
 
   function showPlan(settings) {
@@ -142,7 +163,7 @@
     const stages = list(scenarios[settings.scenario].plan, true);
     stages.className = 'run-plan';
     const content = assistantMessage();
-    content.append(el('h4', '', 'Выполняю демоисследование'), stages);
+    content.append(el('h4', '', 'Собираю выборку и анализирую обсуждения'), stages);
     showNewReply();
     for (const stage of stages.children) {
       stage.dataset.stage = 'active';
@@ -165,14 +186,15 @@
   function showResults(settings) {
     current = settings;
     pending = null;
+    ranking = audience = null;
     const { rows, terms } = getResults(settings);
     const columns = columnsFor(settings);
     const sourceCount = new Set(rows.map(row => row.source.id)).size;
     const totalReactions = rows.reduce((sum, row) => sum + row.counts.total, 0);
     const content = assistantMessage();
     content.append(el('h4', '', settings.title));
-    const matchSummary = settings.browse ? 'Публикации из выбранного демоисточника.'
-      : settings.analysis ? 'Результат по вымышленной выборке.'
+    const matchSummary = settings.browse ? 'Публикации из выбранного источника.'
+      : settings.analysis ? 'Собрал обсуждения по вашему вопросу.'
         : `Поиск по ${terms.length === 1 ? 'слову или фразе' : 'ключевым словам'}: ${terms.map(term => `«${term}»`).join(', ')}.`;
     content.append(el('p', '', matchSummary));
     const result = el('div', 'result');
@@ -188,7 +210,7 @@
       result.append(stats, resultsTable(rows, settings, columns));
       if (settings.analysis) result.append(analysisPanel(settings, rows));
     } else {
-      result.append(el('p', '', 'В вымышленном наборе нет сообщений по этим условиям. Измените тему, период или фильтры источников.'));
+      result.append(el('p', '', 'В доступной выборке нет сообщений по этим условиям. Можно изменить период или расширить круг источников.'));
     }
 
     const tools = el('div', 'result-actions');
@@ -219,12 +241,147 @@
     showNewReply();
   }
 
+  function humanDate(iso) {
+    return new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  }
+
+  function showRank(request) {
+    ranking = request;
+    const { settings, metric, limit, explain } = request;
+    const { rows } = getResults(settings);
+    const sorted = insights.rankedRows(request, rows);
+    const targetDate = settings.from && settings.from === settings.to ? humanDate(settings.from) : periodFor(settings);
+    const location = insights.cities[settings.region] || settings.region || 'Все регионы выборки';
+    const content = assistantMessage();
+    const filtersButton = button('Уточнить выборку', event => openFilters(settings, event.currentTarget, next => showRank({ ...request, settings: next })));
+    if (!sorted.length) {
+      content.append(el('p', '', `За этот период в доступной выборке нет публикаций по запросу. ${location} · ${targetDate}.`));
+      const latest = insights.latestDay(settings);
+      if (latest) {
+        content.append(replyActions(button(`Показать данные за ${humanDate(latest)} ↗`, () => {
+          userMessage(`Покажи данные за ${humanDate(latest)}`);
+          showRank({ ...request, settings: { ...settings, from: latest, to: latest } });
+        }), filtersButton));
+      } else {
+        content.append(replyActions(filtersButton));
+      }
+      showNewReply();
+      return;
+    }
+
+    const first = sorted[0];
+    const title = first.text.split(/(?<=\.)\s/u)[0].replace(/\.$/u, '');
+    const { label, read } = insights.metrics[metric];
+    const displayValue = metric === 'share' ? percent.format(read(first)) : number.format(read(first));
+    content.append(
+      el('h4', '', explain ? 'Как я выбрал публикацию' : title),
+      el('p', 'result-scope', `${location} · ${targetDate} · ${settings.category || 'Каналы и чаты'} · Публикаций в выборке: ${rows.length}`),
+      el('p', '', `Эта публикация на первом месте по выбранному критерию «${label.toLowerCase()}» — ${displayValue}. Всего под ней ${number.format(first.counts.total)} реакций, из них ${number.format(first.counts.negative)} отрицательных (${percent.format(first.counts.negative / first.counts.total)}).`),
+      el('blockquote', 'source-quote', first.text),
+      el('p', 'result-scope', `Источник в выборке — «${first.source.name}», ${humanDate(first.date)}. В рейтинге сравниваются реакции на публикации.`),
+    );
+    if (explain) {
+      content.append(el('p', '', 'Я применил одинаковые фильтры ко всем публикациям и отсортировал их по одному показателю. Отрицательные эмодзи могут относиться к событию, решению или подаче публикации. Тексты комментариев помогают понять контекст.'));
+    }
+    const result = el('div', 'result');
+    const columns = columnsFor(settings);
+    if (limit > 1) result.append(resultsTable(sorted.slice(0, limit), settings, columns));
+    const actions = [
+      button('Открыть публикацию ↗', event => openEntry(first, event.currentTarget)),
+      button('Скачать выборку Excel ↓', () => exportResults(settings, sorted, [], columns, label)),
+      filtersButton,
+    ];
+    if (metric === 'negative') actions.unshift(button('Сравнить по доле негатива', () => begin('А по доле отрицательных реакций?')));
+    if (limit < rows.length) actions.unshift(button('Показать топ-3', () => begin('Покажи топ-3')));
+    result.append(replyActions(...actions));
+    content.append(result);
+    showNewReply();
+  }
+
+  function showAudience(profile) {
+    audience = profile;
+    const content = assistantMessage();
+    if (!profile.topic) {
+      content.append(
+        el('p', '', 'Начните с обсуждений перед покупкой. В открытых тематических и городских чатах можно увидеть, как люди описывают проблему, какие альтернативы сравнивают и что заставляет сомневаться.'),
+        el('p', '', 'Что вы предлагаете и в каком городе работаете? Например, «детские центры в Екатеринбурге» или «стоматология в Екатеринбурге».'),
+        replyActions(
+          button('Детские центры в Екатеринбурге ↗', () => begin(scenarios.family.prompt, 'family')),
+          button('Стоматология в Екатеринбурге ↗', () => begin(scenarios.dental.prompt, 'dental')),
+        ),
+      );
+      showNewReply();
+      return;
+    }
+    const query = [profile.topic, profile.region, profile.location].filter(Boolean).join(' ');
+    const fitted = profile.region && parseRequest(`Разбери, как люди выбирают: ${query}`);
+    if (fitted?.analysis) {
+      content.append(el('p', '', `Для этой задачи подойдёт исследование открытых обсуждений в регионе «${profile.region}». Сначала я покажу план.`));
+      showPlan({ ...fitted, query: profile.original, region: profile.region });
+      return;
+    }
+    content.append(
+      el('h4', '', `Как изучить аудиторию · ${profile.topic}`),
+      el('p', '', `Я бы начал со спроса в открытых обсуждениях${profile.location ? ` по географии «${profile.location}»` : ''} и собрал сообщения, где люди ищут или сравнивают похожие предложения.`),
+      list([
+        'Выбрать открытые местные и тематические чаты. Для начала взять последние 30 дней.',
+        'Найти вопросы со словами «ищу», «посоветуйте», «сколько стоит» и «где лучше» рядом с названием услуги.',
+        'Разметить причины выбора, барьеры и ожидания. Сохранить примеры, чтобы проверить выводы по исходным сообщениям.',
+      ], true),
+    );
+    if (!profile.location) {
+      content.append(el('p', '', 'Какой город или регион взять для первого среза?'));
+    } else {
+      const search = {
+        ...defaults, query: profile.original, title: `Обсуждения · ${profile.topic}`, terms: [profile.topic],
+        related: [], region: profile.region || profile.location,
+      };
+      content.append(replyActions(button('Проверить доступные публикации ↗', () => applyAction('Проверь публикации по этой задаче', search))));
+    }
+    showNewReply();
+  }
+
+  function showArchive() {
+    const { title, total, period, source, rows } = insights.archive;
+    const content = assistantMessage();
+    content.append(
+      el('h4', '', title),
+      el('p', 'result-scope', period),
+      el('p', '', `В региональном архиве ${number.format(total)} записей из каналов и чатов. Среди тем в отчёте чаще всего с региональным маркером встречались снег и гололёд — ${number.format(rows[0][1])} записей. Далее идут аварийное жильё и капремонт, а также состояние дорог.`),
+    );
+    const viewport = el('div', 'table-scroll');
+    const table = el('table');
+    const heading = ['Тема', 'Записи с маркером региона'];
+    const header = table.createTHead().insertRow();
+    for (const label of heading) {
+      const cell = el('th', '', label);
+      cell.scope = 'col';
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const [topic, count] of rows) {
+      const row = body.insertRow();
+      row.insertCell().textContent = topic;
+      row.insertCell().textContent = number.format(count);
+    }
+    viewport.append(table);
+    content.append(
+      viewport,
+      el('p', 'result-scope', `Источник — ${source}`),
+      replyActions(button('Скачать сводку Excel ↓', () => saveWorkbook([
+        { name: 'Темы', rows: [heading, ...rows] },
+        { name: 'Источник', rows: [['Параметр', 'Значение'], ['Период', period], ['Записей в архиве', total], ['Отчёт', source]] },
+      ], 'svetilnik-murmansk.xlsx'))),
+    );
+    showNewReply();
+  }
+
   function resultsTable(rows, settings, columns) {
     const wrapper = el('div', 'result');
     const viewport = el('div', 'table-scroll');
     viewport.tabIndex = 0;
     viewport.setAttribute('role', 'region');
-    viewport.setAttribute('aria-label', 'Таблица вымышленных публикаций');
+    viewport.setAttribute('aria-label', 'Таблица публикаций по запросу');
     const table = el('table');
     const header = table.createTHead().insertRow();
     for (const [label] of columns) {
@@ -290,7 +447,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  function exportResults(settings, rows, terms, columns) {
+  function exportResults(settings, rows, terms, columns, sortLabel) {
     const dataSheet = (name, selection) => ({
       name,
       rows: [columns.map(([label]) => label), ...selection.map(row => columns.map(([, read]) => read(row)))],
@@ -310,9 +467,10 @@
       ] });
     }
     sheets.push({ name: 'Параметры выборки', rows: [
-      ['Параметр', 'Значение'], ['Данные', 'Вымышленные. Демонстрация сервиса.'],
+      ['Параметр', 'Значение'], ['Данные', 'Демонстрационная выборка прототипа'],
       ['Запрос', settings.query], ['Источники', scopeFor(settings)], ['Период', periodFor(settings)],
       ['Ключевые слова', terms.join(', ')], ['Дата среза', snapshotDate],
+      ...(sortLabel ? [['Сортировка', sortLabel]] : []),
     ] });
     saveWorkbook(sheets, 'svetilnik-demo.xlsx');
   }
@@ -382,12 +540,12 @@
   function openEntry(entry, trigger) {
     const content = el('div', 'entry-detail');
     content.append(
-      el('p', 'result-scope', `Вымышленная публикация · ${entry.date} · ${entry.source.region} · ${entry.source.type}`),
+      el('p', 'result-scope', `${entry.date} · ${entry.source.region} · ${entry.source.type} · Демонстрационная выборка`),
       el('blockquote', '', entry.text),
       el('p', '', `Пересылки: ${entry.forwards}. Просмотры: ${entry.views ?? '—'}.`),
       el('p', '', `Реакции: ${Object.entries(entry.reactions).map(([emoji, count]) => `${emoji} ${count}`).join(' · ')}.`),
       el('h3', '', `Комментарии (${entry.comments.length})`),
-      entry.comments.length ? list(entry.comments) : el('p', '', 'Записей комментариев в демо нет.'),
+      entry.comments.length ? list(entry.comments) : el('p', '', 'В выборке нет комментариев к публикации.'),
     );
     openDialog(entry.source.name, trigger, content);
   }
@@ -410,7 +568,7 @@
     };
     function render() {
       const visible = filtered();
-      label.textContent = visible.length ? `Вымышленные источники · ${visible.length} из ${sources.length}` : 'По этим условиям источники не найдены.';
+      label.textContent = visible.length ? `Источники в демонстрационной выборке · ${visible.length} из ${sources.length}` : 'По этим условиям источники не найдены.';
       exportButton.disabled = !visible.length;
       grid.replaceChildren(...visible.map(source => {
         const card = el('article', 'catalog-item');
@@ -433,10 +591,10 @@
       }));
     }
     const exportButton = button('Скачать каталог Excel ↓', () => saveWorkbook([{
-      name: 'Демокаталог',
+      name: 'Каталог источников',
       rows: [
         ['Название', 'Регион', 'Категория', 'Тип', 'Аудитория', 'Описание', 'Данные'],
-        ...filtered().map(source => [source.name, source.region, source.category, source.type, source.audience, source.description, 'Вымышленные']),
+        ...filtered().map(source => [source.name, source.region, source.category, source.type, source.audience, source.description, 'Демонстрационная выборка']),
       ],
     }], 'svetilnik-demo-catalog.xlsx'), 'button');
     search.addEventListener('input', render);
@@ -450,8 +608,7 @@
     runVersion++;
     running = false;
     send.disabled = false;
-    current = null;
-    pending = null;
+    current = pending = ranking = audience = null;
     messages.replaceChildren();
     messages.hidden = true;
     welcome.hidden = false;
@@ -469,7 +626,7 @@
       const scenario = trigger.dataset.scenario;
       reset();
       if (!workspace.contains(trigger)) workspace.scrollIntoView({ block: 'start' });
-      begin(scenarios[scenario].prompt, scenario);
+      begin(insights.quickPrompts[scenario] || scenarios[scenario].prompt, scenario);
     });
   });
   composer.addEventListener('submit', event => {
@@ -505,5 +662,48 @@
   menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
   nav.addEventListener('click', event => {
     if (event.target.closest('a')) setMenu(false);
+  });
+
+  const reactionKey = document.querySelector('#reaction-key');
+  for (const { label, emoji } of Object.values(demoData.reactionGroups)) {
+    const group = el('div');
+    group.append(el('strong', '', label), el('span', '', emoji.join(' ')));
+    reactionKey.append(group);
+  }
+
+  const spotlight = document.querySelector('#spotlight');
+  const lightSwitch = document.querySelector('#spotlight-toggle');
+  const facts = [...spotlight.querySelectorAll('.spotlight-fact')];
+  spotlight.classList.add('ready');
+  function pointLight(x, y, intensity = 1) {
+    const bounds = spotlight.getBoundingClientRect();
+    const dx = x - bounds.width * .85;
+    const dy = y - bounds.height * .24;
+    spotlight.style.setProperty('--spot-x', `${x}px`);
+    spotlight.style.setProperty('--spot-y', `${y}px`);
+    spotlight.style.setProperty('--beam-angle', `${Math.atan2(dy, dx)}rad`);
+    spotlight.style.setProperty('--beam-length', `${Math.max(150, Math.hypot(dx, dy) + 185)}px`);
+    spotlight.style.setProperty('--beam-intensity', intensity);
+    for (const fact of facts) {
+      const distance = Math.hypot(x - (fact.offsetLeft + fact.offsetWidth / 2), y - (fact.offsetTop + fact.offsetHeight / 2));
+      fact.style.setProperty('--reveal', String(Math.max(.08, Math.min(1, 1.6 - distance / 110))));
+    }
+  }
+  spotlight.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse') return;
+    const bounds = spotlight.getBoundingClientRect();
+    pointLight(event.clientX - bounds.left, event.clientY - bounds.top);
+  });
+  spotlight.addEventListener('pointerleave', () => {
+    pointLight(spotlight.clientWidth * .43, spotlight.clientHeight * .54, .68);
+    for (const fact of facts) fact.style.removeProperty('--reveal');
+  });
+  lightSwitch.addEventListener('click', () => {
+    const lit = spotlight.dataset.lit !== 'true';
+    spotlight.dataset.lit = String(lit);
+    lightSwitch.setAttribute('aria-pressed', String(lit));
+    lightSwitch.lastElementChild.textContent = lit ? 'Приглушить свет' : 'Подсветить данные';
+    if (lit) pointLight(spotlight.clientWidth * .49, spotlight.clientHeight * .60);
+    else for (const fact of facts) fact.style.removeProperty('--reveal');
   });
 })();
