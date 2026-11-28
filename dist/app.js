@@ -97,9 +97,19 @@
     return content;
   }
 
+  const guided = createResearchChat({
+    el, list, button, replyActions, begin, assistantMessage, showNewReply, evidenceTable, downloads, runProgress, number, periodFor,
+  });
+
   function begin(text, scenario) {
     if (running) return;
     userMessage(text);
+    if (guided.handle(text, scenario)) {
+      current = pending = ranking = audience = null;
+      paslerStage = '';
+      compareTyumen = false;
+      return;
+    }
     if (handlePasler(text, scenario)) return;
     paslerStage = '';
     compareTyumen = false;
@@ -190,26 +200,31 @@
     showNewReply();
   }
 
-  async function runStudy(settings) {
+  function runStudy(settings) {
     pending = null;
+    return runProgress('Собираю выборку и анализирую обсуждения', scenarios[settings.scenario].plan.map(label => [label]), () => showResults(settings));
+  }
+
+  async function runProgress(title, steps, finish) {
     const version = ++runVersion;
     running = true;
     send.disabled = true;
-    const stages = list(scenarios[settings.scenario].plan, true);
+    const stages = list(steps.map(([label]) => label), true);
     stages.className = 'run-plan';
     const content = assistantMessage();
-    content.append(el('h4', '', 'Собираю выборку и анализирую обсуждения'), stages);
+    content.append(el('h4', '', title), stages);
     showNewReply();
-    for (const stage of stages.children) {
+    for (const [index, stage] of Array.from(stages.children).entries()) {
       stage.dataset.stage = 'active';
-      await new Promise(resolve => setTimeout(resolve, 365));
+      await new Promise(resolve => setTimeout(resolve, 380));
       if (version !== runVersion) return;
       stage.dataset.stage = 'done';
+      if (steps[index][1]) stage.append(el('span', 'stage-summary', steps[index][1]));
     }
-    content.firstElementChild.textContent = 'Выборка и анализ готовы';
+    content.firstElementChild.textContent = 'Этапы исследования завершены';
     running = false;
     send.disabled = false;
-    showResults(settings);
+    finish();
   }
 
   function applyAction(text, settings) {
@@ -411,13 +426,24 @@
       return true;
     }
     const agreed = /^(?:да|окей|ок|хорошо|согласен|согласна|давай)(?:[\s!.?,]|$)/iu.test(query);
-    if (scenario === 'pasler-result' || /^(?:посчитай|собери|запусти|скачай|покажи (?:результат|отклик|таблицу))/iu.test(query) || paslerStage === 'collect' && agreed) {
-      showPaslerResults();
-      return true;
-    }
-    if (paslerStage === 'scope' && (agreed || /(?:только|оставь)\s+свердловск/iu.test(query))) {
+    if (paslerStage === 'scope' && (agreed || /(?:только|оставь)\s+свердловск/iu.test(query) || /^(?:собери|запусти|посчитай)/iu.test(query))) {
       compareTyumen = false;
       showPaslerCollection('Хорошо, берём Свердловскую область.');
+      return true;
+    }
+    if (paslerStage === 'collect' && /врио|март|итоги выборов|победа на выборах/iu.test(query) && !/вступлен|инаугурац/iu.test(query)) {
+      const content = assistantMessage();
+      content.append(el('p', '', 'Назначение врио, итоги выборов и вступление в должность — разные события. В этой готовой выборке я могу проверить публикации о вступлении в должность.'),
+        replyActions(button('Исследовать вступление в должность', () => begin('Да, изучаем вступление в должность'))));
+      showNewReply();
+      return true;
+    }
+    if (paslerStage === 'collect' && (agreed || scenario === 'pasler-result' || /^(?:посчитай|собери|запусти|скачай|покажи (?:результат|отклик|таблицу))/iu.test(query))) {
+      runPaslerResearch();
+      return true;
+    }
+    if (paslerStage === 'results' && /^(?:покажи|скачай|дай).{0,30}(?:файл|выборк|таблиц|отч[её]т)/iu.test(query)) {
+      showPaslerResults();
       return true;
     }
     return false;
@@ -429,6 +455,7 @@
     const content = assistantMessage();
     content.append(
       el('h4', '', 'Как изучим отклик на вступление Паслера в должность'),
+      el('p', '', 'Для этой задачи начнём с Telegram. Там можно сравнить, как аудитории региональных каналов отреагировали на одни и те же новости.'),
       el('p', '', `1. Подберём источники. В каталоге Свердловской области ${study.catalogCount} источник. Проверим весь список. Вот несколько популярных каналов по данным TGStat.`),
       evidenceTable(['Канал', 'Категория', 'Подписчики'], study.largest.map(([name, handle, category, count]) => [
         externalLink(name, `https://tgstat.ru/channel/@${handle}`), category || '—', count == null ? '—' : number.format(count),
@@ -483,10 +510,23 @@
   function appendPaslerCollection(content) {
     const { period } = insights.paslerStudy;
     content.append(
-      el('p', '', `2. Сверю выгрузку с региональным каталогом и отберу публикации о вступлении Паслера в должность и присяге за ${period}. Соберу их в Excel.`),
-      el('p', '', '3. Посчитаю число и долю реакций по группам. Например, 👍 и ❤️ отнесу к положительным, 👎 и 🤬 — к отрицательным, а 🤡 оставлю в неоднозначных.'),
-      replyActions(button('Собрать публикации и посчитать ↗', () => begin('Собери публикации и посчитай реакции', 'pasler-result'), 'button primary')),
+      el('p', '', 'Денис Паслер официально вступил в должность 16 сентября 2025 года. Проверим записи доступного архива за 14–17 сентября, выделим упоминания Паслера и отдельно отберём новости о присяге и вступлении в должность.'),
+      externalLink('Дата вступления в должность · Екатеринбургская городская Дума ↗', insights.paslerStudy.officialSource),
+      el('p', '', `В итоговый срез войдут прямые сообщения о событии за ${period}. Для них посчитаю реакции по группам. Имеете в виду именно это событие?`),
+      replyActions(button('Да, собрать и посчитать ↗', () => begin('Да, изучаем вступление в должность', 'pasler-result'), 'button primary')),
     );
+  }
+
+  function runPaslerResearch() {
+    const { sources: catalog, records } = paslerWorkflowArchive;
+    const mentions = records.filter(row => row.at(-1)).length;
+    return runProgress('Отбираю публикации и считаю реакции', [
+      ['Сверяю источники с региональным каталогом', `В каталоге · ${catalog.length}`],
+      ['Собираю записи доступного архива за 14–17 сентября', `Записи за период · ${records.length}`],
+      ['Ищу упоминания Паслера', `Сообщения с упоминанием · ${mentions}`],
+      ['Выделяю прямые сообщения о вступлении в должность', `В итоговой выборке · ${insights.paslerStudy.posts}`],
+      ['Размечаю реакции и считаю доли', `Всего реакций · ${number.format(insights.paslerStudy.total)}`],
+    ], showPaslerResults);
   }
 
   function showPaslerResults() {
@@ -500,15 +540,50 @@
       el('h4', '', 'Как отреагировали на вступление Паслера в должность'),
       el('p', 'result-scope', `Свердловская область · ${study.period}`),
       el('p', '', `Найдено ${study.posts} публикаций из ${study.sources} источников каталога. В Excel — фрагменты публикаций, ссылки и разметка реакций.`),
-      replyActions(button('Скачать выборку Excel ↓', downloadPaslerWorkbook, 'button primary')),
       el('p', '', `Всего ${number.format(study.total)} реакций. ${percent.format(study.groups.negative / study.total)} были отрицательными, ${percent.format(study.groups.positive / study.total)} — положительными. Самая частая реакция — 🤡 (${number.format(study.otherExample)}). Она отнесена к неоднозначным.`),
       evidenceTable(['Группа реакций', 'Количество', 'Доля от всех реакций'], groups),
-      el('p', 'result-scope', 'Срез по выгрузке «Паслер.xlsx». Взяли прямые сообщения о присяге и вступлении в должность. Эти доли описывают отклик на публикации в отобранных источниках.'),
+      el('p', 'result-scope', 'В доступной выгрузке за период уже были собраны публикации с упоминанием Паслера. Повторный отбор по имени подтвердил этот состав. Доли отражают отклик на отобранные публикации.'),
+      paslerFiles(),
       externalLink('Дата вступления в должность · Екатеринбургская городская Дума ↗', study.officialSource),
     );
     if (compareTyumen) content.append(el('p', '', `В тюменском каталоге ${study.tyumenCount} источников. Для отдельного сравнения нужна выгрузка публикаций о событии из этих источников.`));
     content.append(el('p', '', 'Что будем исследовать дальше?'));
     showNewReply();
+  }
+
+  function downloads(files) {
+    const section = el('div', 'research-files');
+    for (const { title, count, filename, sheets, save } of files) {
+      const row = el('div', 'research-file');
+      const caption = el('div');
+      caption.append(el('strong', '', title), el('span', '', count));
+      const download = button('Excel ↓', save || (() => saveWorkbook(sheets, filename)), 'button');
+      download.setAttribute('aria-label', `Скачать Excel — ${title}`);
+      row.append(caption, download);
+      section.append(row);
+    }
+    return section;
+  }
+
+  function paslerFiles() {
+    const { sources: catalog, records } = paslerWorkflowArchive;
+    const mentions = records.filter(row => row.at(-1));
+    const period = ['Дата', 'Источник', 'Фрагмент публикации', 'Ссылка', 'Просмотры', 'Пересылки', 'Комментарии', 'Реакции всего', 'Упоминает Паслера'];
+    const archiveNotes = { name: 'Параметры выборки', rows: [
+      ['Параметр', 'Значение'], ['Период', '14–17 сентября 2025 года'], ['Регион', 'Свердловская область'],
+      ['Данные', 'Доступные записи выгрузки «Паслер.xlsx» из источников приложенного регионального каталога.'],
+    ] };
+    const file = (title, filename, rows) => ({
+      title, filename, count: `${rows.length} записей`,
+      sheets: [{ name: 'Публикации', rows: [period, ...rows.map(row => [...row.slice(0, -1), row.at(-1) ? 'Да' : 'Нет'])] }, archiveNotes],
+    });
+    return downloads([
+      { title: 'Каталог источников Свердловской области', count: `${catalog.length} каналов и чатов`, filename: 'sverdlovsk-sources.xlsx',
+        sheets: [{ name: 'Источники', rows: [['Тип', 'Источник', 'Открытая ссылка', 'Подписчики в выгрузке'], ...catalog] }] },
+      file('Архив за 14–17 сентября', 'pasler-period.xlsx', records),
+      file('Публикации с упоминанием Паслера', 'pasler-mentions.xlsx', mentions),
+      { title: 'Итоговая выборка по событию и реакции', count: `${insights.paslerStudy.posts} публикаций`, save: downloadPaslerWorkbook },
+    ]);
   }
 
   function downloadPaslerWorkbook() {
@@ -800,6 +875,7 @@
     current = pending = ranking = audience = null;
     paslerStage = '';
     compareTyumen = false;
+    guided.reset();
     messages.replaceChildren();
     messages.hidden = true;
     welcome.hidden = false;
@@ -817,13 +893,19 @@
       const scenario = trigger.dataset.scenario;
       reset();
       if (!workspace.contains(trigger)) workspace.scrollIntoView({ block: 'start' });
-      begin(insights.quickPrompts[scenario] || scenarios[scenario].prompt, scenario);
+      begin(scenario === 'vandal' ? workflows.vandalPrompt : insights.quickPrompts[scenario] || scenarios[scenario].prompt, scenario);
     });
   });
   const suggestions = document.querySelector('#search-suggestions');
-  for (const scenario of ['pasler', 'negative', 'abortion', 'ostrovok']) {
-    const query = insights.quickPrompts[scenario];
-    const hint = button(query, () => {
+  for (const [scenario, label, query] of [
+    ['pasler', 'Как отреагировали на вступление Паслера в должность?', insights.quickPrompts.pasler],
+    ['cosmetology', 'Какие темы взять для курса по косметологии?', workflows.cosmeticPrompt],
+    ['vandal', 'Собрать публикации о вандализме для научной статьи', workflows.vandalPrompt],
+    ['negative', insights.quickPrompts.negative, insights.quickPrompts.negative],
+    ['abortion', insights.quickPrompts.abortion, insights.quickPrompts.abortion],
+    ['ostrovok', 'В каком контексте упоминают бренд «Островок»?', insights.quickPrompts.ostrovok],
+  ]) {
+    const hint = button(label, () => {
       reset();
       begin(query, scenario);
     });
