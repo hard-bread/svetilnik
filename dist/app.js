@@ -21,6 +21,8 @@
   let compareTyumen = false;
   let runVersion = 0;
   let running = false;
+  let liveHistory = [];
+  let liveController = null;
   let modalTrigger;
 
   function el(tag, className, text) {
@@ -95,6 +97,74 @@
     message.append(mark, content);
     messages.append(message);
     return content;
+  }
+
+  function liveText(content, value) {
+    for (const paragraph of value.split(/\n{2,}/).map(item => item.trim()).filter(Boolean)) {
+      content.append(el('p', '', paragraph));
+    }
+  }
+
+  function liveTable(table) {
+    if (!table?.headers?.length || !Array.isArray(table.rows)) return null;
+    const preview = table.rows.slice(0, 8);
+    const section = el('div', 'result');
+    section.append(
+      el('p', 'result-scope', table.source || 'Подборка публикаций'),
+      evidenceTable(table.headers, preview),
+    );
+    if (table.rows.length > preview.length) section.append(el('p', '', `Показаны первые ${preview.length} из ${table.rows.length} публикаций.`));
+    section.append(button('Скачать Excel ↓', () => saveWorkbook([
+      { name: 'Публикации', rows: [table.headers, ...table.rows] },
+    ], 'svetilnik-selection.xlsx'), 'button primary'));
+    return section;
+  }
+
+  async function askModel(text) {
+    if (running) return;
+    current = pending = ranking = audience = null;
+    paslerStage = '';
+    compareTyumen = false;
+    userMessage(text);
+    const version = ++runVersion;
+    running = true;
+    send.disabled = true;
+    const content = assistantMessage();
+    content.append(el('p', '', 'Изучаю запрос…'));
+    showNewReply();
+    liveHistory.push({ role: 'user', content: text });
+    liveHistory = liveHistory.slice(-12);
+    liveController = new AbortController();
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        credentials: 'same-origin',
+        signal: liveController.signal,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ messages: liveHistory }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.reply) throw new Error(data.error || 'Не удалось получить ответ.');
+      if (version !== runVersion) return;
+      content.replaceChildren();
+      liveText(content, data.reply);
+      for (const table of data.tables || []) {
+        const rendered = liveTable(table);
+        if (rendered) content.append(rendered);
+      }
+      liveHistory.push({ role: 'assistant', content: data.reply });
+      liveHistory = liveHistory.slice(-12);
+    } catch (error) {
+      if (version !== runVersion || error.name === 'AbortError') return;
+      content.replaceChildren(el('p', '', error.message || 'Модель сейчас не отвечает. Попробуйте ещё раз.'));
+    } finally {
+      if (version === runVersion) {
+        running = false;
+        send.disabled = false;
+        liveController = null;
+        showNewReply();
+      }
+    }
   }
 
   const guided = createResearchChat({
@@ -870,11 +940,14 @@
 
   function reset() {
     runVersion++;
+    liveController?.abort();
+    liveController = null;
     running = false;
     send.disabled = false;
     current = pending = ranking = audience = null;
     paslerStage = '';
     compareTyumen = false;
+    liveHistory = [];
     guided.reset();
     messages.replaceChildren();
     messages.hidden = true;
@@ -899,7 +972,6 @@
   const suggestions = document.querySelector('#search-suggestions');
   for (const [scenario, label, query] of [
     ['pasler', 'Как отреагировали на вступление Паслера в должность?', insights.quickPrompts.pasler],
-    ['cosmetology', 'Какие темы взять для курса по косметологии?', workflows.cosmeticPrompt],
     ['vandal', 'Собрать публикации о вандализме для научной статьи', workflows.vandalPrompt],
     ['negative', insights.quickPrompts.negative, insights.quickPrompts.negative],
     ['abortion', insights.quickPrompts.abortion, insights.quickPrompts.abortion],
@@ -907,7 +979,7 @@
   ]) {
     const hint = button(label, () => {
       reset();
-      begin(query, scenario);
+      askModel(query);
     });
     const arrow = el('span', '', '↗');
     arrow.setAttribute('aria-hidden', 'true');
@@ -924,7 +996,7 @@
       return;
     }
     prompt.value = '';
-    begin(text);
+    askModel(text);
   });
   prompt.addEventListener('input', () => prompt.setCustomValidity(''));
   prompt.addEventListener('keydown', event => {

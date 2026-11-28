@@ -291,5 +291,5 @@ const researchDemo = (() => {
     return columns;
   }
 
-  return { scenarios, regions, categories, defaults, parseRequest, refinement, getResults, analyse, columnsFor, normalize, filtersFrom };
+  return { scenarios, regions, categories, defaults, parseRequest, refinement, getResults, analyse, columnsFor, normalize, filtersFrom, matchesPhrase };
 })();
