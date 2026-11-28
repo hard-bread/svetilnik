@@ -8,6 +8,7 @@
   const composer = document.querySelector('#composer');
   const prompt = document.querySelector('#prompt');
   const send = composer.querySelector('.send');
+  const chatNote = document.querySelector('.chat-note');
   const dialog = document.querySelector('#dialog');
   const dialogTitle = document.querySelector('#dialog-title');
   const dialogBody = document.querySelector('#dialog-body');
@@ -23,6 +24,7 @@
   let running = false;
   let liveHistory = [];
   let liveController = null;
+  let modelAvailable = false;
   let modalTrigger;
 
   function el(tag, className, text) {
@@ -165,6 +167,17 @@
         showNewReply();
       }
     }
+  }
+
+  async function checkModel() {
+    try {
+      const response = await fetch('/api/chat', { credentials: 'same-origin' });
+      const data = await response.json();
+      modelAvailable = response.ok && data.enabled === true;
+    } catch {
+      modelAvailable = false;
+    }
+    chatNote.textContent = modelAvailable ? 'ИИ-ассистент · Telegram' : 'Telegram-ассистент';
   }
 
   const guided = createResearchChat({
@@ -979,7 +992,8 @@
   ]) {
     const hint = button(label, () => {
       reset();
-      askModel(query);
+      if (modelAvailable) askModel(query);
+      else begin(query, scenario);
     });
     const arrow = el('span', '', '↗');
     arrow.setAttribute('aria-hidden', 'true');
@@ -996,7 +1010,8 @@
       return;
     }
     prompt.value = '';
-    askModel(text);
+    if (modelAvailable) askModel(text);
+    else begin(text);
   });
   prompt.addEventListener('input', () => prompt.setCustomValidity(''));
   prompt.addEventListener('keydown', event => {
@@ -1020,6 +1035,7 @@
   nav.addEventListener('click', event => {
     if (event.target.closest('a')) setMenu(false);
   });
+  checkModel();
 
   const reactionKey = document.querySelector('#reaction-key');
   for (const { label, emoji } of Object.values(demoData.reactionGroups)) {
