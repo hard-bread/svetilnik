@@ -138,7 +138,7 @@
     liveHistory = liveHistory.slice(-12);
     liveController = new AbortController();
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch('https://svetilnik-api.tverdohlebovaksenia573.workers.dev/api/chat', {
         method: 'POST',
         credentials: 'same-origin',
         signal: liveController.signal,
@@ -171,7 +171,7 @@
 
   async function checkModel() {
     try {
-      const response = await fetch('/api/chat', { credentials: 'same-origin' });
+      const response = await fetch('https://svetilnik-api.tverdohlebovaksenia573.workers.dev/api/chat', { credentials: 'same-origin' });
       const data = await response.json();
       modelAvailable = response.ok && data.enabled === true;
     } catch {
