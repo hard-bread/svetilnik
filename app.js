@@ -125,7 +125,7 @@
 
   // Public GitHub Pages cannot hold secrets. The AI request goes to the
   // Cloudflare Worker, where the OpenAI key is stored as a server-side secret.
-  const apiUrl = 'https://svetilnik-api.tverdohlebovaksenia573.workers.dev/api/chat';
+  const apiUrl = 'https://svetilnik-data-api.xyushareshalova.workers.dev/api/chat';
 
   async function askModel(text) {
     if (running) return;
