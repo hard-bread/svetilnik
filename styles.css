@@ -147,6 +147,7 @@ td:first-child { white-space: nowrap; }
 .fact-one { top: 24%; left: 10%; width: min(67%, 410px); }
 .fact-one strong { font-size: clamp(32px, 4.5vw, 58px); line-height: 1; letter-spacing: -.065em; text-wrap: balance; }
 .fact-one span { max-width: 250px; }
+.spotlight-note { display: block; max-width: 310px; margin-top: 12px; color: #fff1ce; font-size: 10px; line-height: 1.25; font-weight: 600; letter-spacing: 0; }
 .fact-two { top: 58%; left: 48%; max-width: min(47%, 240px); }
 .fact-two strong { font-size: 14px; }
 .spotlight.ready .spotlight-fact { opacity: var(--reveal, .08); }
