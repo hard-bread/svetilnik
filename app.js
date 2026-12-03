@@ -1,6 +1,7 @@
 (() => {
   const { scenarios, regions, categories, defaults, parseRequest, refinement, getResults, analyse, columnsFor, normalize } = researchDemo;
   const { sources, snapshotDate } = demoData;
+  const catalogSources = Array.isArray(globalThis.sverdlovskCatalog) ? globalThis.sverdlovskCatalog : [];
   const workspace = document.querySelector('#assistant');
   const chat = document.querySelector('#chat-scroll');
   const messages = document.querySelector('#messages');
@@ -122,6 +123,10 @@
     return section;
   }
 
+  // Public GitHub Pages cannot hold secrets. The AI request goes to the
+  // Cloudflare Worker, where the OpenAI key is stored as a server-side secret.
+  const apiUrl = 'https://svetilnik-api.tverdohlebovaksenia573.workers.dev/api/chat';
+
   async function askModel(text) {
     if (running) return;
     current = pending = ranking = audience = null;
@@ -138,9 +143,8 @@
     liveHistory = liveHistory.slice(-12);
     liveController = new AbortController();
     try {
-      const response = await fetch('https://svetilnik-api.tverdohlebovaksenia573.workers.dev/api/chat', {
+      const response = await fetch(apiUrl, {
         method: 'POST',
-        credentials: 'same-origin',
         signal: liveController.signal,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ messages: liveHistory }),
@@ -171,7 +175,7 @@
 
   async function checkModel() {
     try {
-      const response = await fetch('https://svetilnik-api.tverdohlebovaksenia573.workers.dev/api/chat', { credentials: 'same-origin' });
+      const response = await fetch(apiUrl);
       const data = await response.json();
       modelAvailable = response.ok && data.enabled === true;
     } catch {
@@ -902,7 +906,7 @@
     const controls = el('div', 'catalog-controls');
     const search = el('input');
     search.type = 'search';
-    search.placeholder = 'Название, регион, описание';
+    search.placeholder = 'Название или категория';
     const type = options(el('select'), [['', 'Все типы'], ['Канал', 'Каналы'], ['Чат', 'Чаты']], '');
     controls.append(labelled('Поиск по каталогу', search), labelled('Тип источника', type));
     const label = el('p', 'result-scope');
@@ -910,29 +914,23 @@
     const grid = el('div', 'catalog-grid');
     const filtered = () => {
       const query = normalize(search.value);
-      return sources.filter(source => (!type.value || source.type === type.value) &&
-        normalize([source.name, source.region, source.description, source.category].join(' ')).includes(query));
+      return catalogSources.filter(source => (!type.value || source.type === type.value) &&
+        normalize([source.name, source.category].join(' ')).includes(query));
     };
     function render() {
       const visible = filtered();
-      label.textContent = visible.length ? `Источники в демонстрационной выборке · ${visible.length} из ${sources.length}` : 'По этим условиям источники не найдены.';
+      const channels = visible.filter(source => source.type === 'Канал').length;
+      const chats = visible.filter(source => source.type === 'Чат').length;
+      label.textContent = visible.length ? `Источники Свердловской области · ${visible.length} из ${catalogSources.length}. Каналы: ${channels}; чаты: ${chats}.` : 'По этим условиям источники не найдены.';
       exportButton.disabled = !visible.length;
       grid.replaceChildren(...visible.map(source => {
         const card = el('article', 'catalog-item');
+        const link = externalLink('Открыть в Telegram ↗', source.url);
         card.append(
           el('h3', '', source.name),
-          el('p', '', `${source.type} · ${source.category} · ${source.region}`),
+          el('p', '', `${source.type} · ${source.category}`),
           el('p', '', `Аудитория · ${number.format(source.audience)}`),
-          el('p', '', source.description),
-          button('Показать публикации ↗', () => {
-            dialog.close();
-            if (running) reset();
-            workspace.scrollIntoView({ block: 'start' });
-            applyAction(`Покажи публикации: ${source.name}`, {
-              ...defaults, sourceId: source.id, title: source.name, terms: [], related: [],
-              browse: true, query: source.name,
-            });
-          }),
+          link,
         );
         return card;
       }));
@@ -940,15 +938,15 @@
     const exportButton = button('Скачать каталог Excel ↓', () => saveWorkbook([{
       name: 'Каталог источников',
       rows: [
-        ['Название', 'Регион', 'Категория', 'Тип', 'Аудитория', 'Описание', 'Данные'],
-        ...filtered().map(source => [source.name, source.region, source.category, source.type, source.audience, source.description, 'Демонстрационная выборка']),
+        ['Канал или Чат', 'Название канала/чата', 'Ссылка на Telegram', 'Категория', 'Кол-во подписчиков'],
+        ...filtered().map(source => [source.type, source.name, source.url, source.category, source.audience]),
       ],
-    }], 'svetilnik-demo-catalog.xlsx'), 'button');
+    }], 'sverdlovsk-telegram-catalog.xlsx'), 'button');
     search.addEventListener('input', render);
     type.addEventListener('change', render);
     content.append(controls, label, exportButton, grid);
     render();
-    openDialog('Каталог источников', trigger, content);
+    openDialog('Каналы и чаты Свердловской области', trigger, content);
   }
 
   function reset() {
@@ -984,11 +982,10 @@
   });
   const suggestions = document.querySelector('#search-suggestions');
   for (const [scenario, label, query] of [
-    ['pasler', 'Как отреагировали на вступление Паслера в должность?', insights.quickPrompts.pasler],
-    ['vandal', 'Собрать публикации о вандализме для научной статьи', workflows.vandalPrompt],
+    ['pasler', insights.quickPrompts.pasler, insights.quickPrompts.pasler],
     ['negative', insights.quickPrompts.negative, insights.quickPrompts.negative],
-    ['abortion', insights.quickPrompts.abortion, insights.quickPrompts.abortion],
-    ['ostrovok', 'В каком контексте упоминают бренд «Островок»?', insights.quickPrompts.ostrovok],
+    ['ostrovok', insights.quickPrompts.ostrovok, insights.quickPrompts.ostrovok],
+    ['parents', insights.quickPrompts.parents, insights.quickPrompts.parents],
   ]) {
     const hint = button(label, () => {
       reset();
@@ -1038,7 +1035,8 @@
   checkModel();
 
   const reactionKey = document.querySelector('#reaction-key');
-  for (const { label, emoji } of Object.values(demoData.reactionGroups)) {
+  for (const key of ['positive', 'negative']) {
+    const { label, emoji } = demoData.reactionGroups[key];
     const group = el('div');
     group.append(el('strong', '', label), el('span', '', emoji.join(' ')));
     reactionKey.append(group);
@@ -1123,6 +1121,20 @@
     const item = politicalCases[caseIndex];
     const content = el('div', 'case-evidence');
     content.append(el('p', '', item.detail));
+    if (item.catalog) {
+      const channels = catalogSources.filter(source => source.type === 'Канал');
+      const chats = catalogSources.filter(source => source.type === 'Чат');
+      content.append(
+        el('h3', '', 'Источники выборки'),
+        el('p', '', `Всего в Свердловской области найдено ${catalogSources.length} источников: ${channels.length} канала и ${chats.length} чатов. Ниже — полный перечень с категорией, аудиторией и ссылкой.`),
+        evidenceTable(['Тип', 'Название', 'Ссылка', 'Категория', 'Подписчики'], catalogSources.map(source => [
+          source.type, source.name, externalLink('Telegram ↗', source.url), source.category, number.format(source.audience),
+        ])),
+      );
+    }
+    if (item.mentions) {
+      content.append(el('h3', '', 'Политики в публикациях'), evidenceTable(item.mentions.headers, item.mentions.rows));
+    }
     if (item.table) content.append(evidenceTable(item.table.headers, item.table.rows));
     content.append(el('p', '', item.note), el('p', 'result-scope', `Источник — ${item.source}`));
     openDialog(item.question, caseDetails, content);

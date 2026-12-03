@@ -179,6 +179,11 @@ td:first-child { white-space: nowrap; }
 .advantage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .advantage-grid article { padding: 20px 18px; border-top: 1px solid #c9e0ee; }
 .advantage-grid p { margin-top: 7px; font-size: 14px; }
+.benefits { padding-top: 0; }
+.benefit-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.benefit-grid article { min-height: 150px; padding: 17px 15px; border: 1px solid #d1e5f2; border-radius: 14px; background: linear-gradient(145deg, #f7fcff, #eaf6fe); }
+.benefit-grid strong { display: block; color: #075a98; font-size: 16px; line-height: 1.14; letter-spacing: -.03em; }
+.benefit-grid p { margin-top: 10px; color: var(--muted); font-size: 13px; line-height: 1.42; }
 .advantage-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 9px; border-radius: 10px; color: var(--blue); background: #e2f3ff; font-size: 21px; }
 .method { padding-block: clamp(36px, 5.5vw, 65px); background: #f3f8fc; border-block: 1px solid var(--line); }
 .method-grid { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: clamp(26px, 7vw, 106px); }
@@ -253,7 +258,7 @@ dialog::backdrop { background: #09294193; }
   .spotlight-fact span { font-size: 11px; }
   .case-page { padding-inline: 7px; font-size: 11px; }
   .welcome-actions.search-suggestions { grid-template-columns: 1fr; }
-  .case-grid, .advantage-grid { grid-template-columns: 1fr; }
+  .case-grid, .advantage-grid, .benefit-grid { grid-template-columns: 1fr; }
   .workspace-top { padding: 10px; }
   .chat-scroll, .welcome { min-height: 165px; }
   .chat-scroll { max-height: 68vh; }
