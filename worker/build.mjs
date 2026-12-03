@@ -4,7 +4,7 @@ const root = new URL('../', import.meta.url);
 const assets = [
   ['index.html', 'text/html; charset=utf-8'],
   ['styles.css', 'text/css; charset=utf-8'],
-  ...['data', 'pasler-data', 'pasler-archive', 'research', 'insights', 'xlsx', 'workflows', 'research-chat', 'app'].map(name => [name + '.js', 'text/javascript; charset=utf-8']),
+  ...['data', 'sverdlovsk-catalog', 'pasler-data', 'pasler-archive', 'research', 'insights', 'xlsx', 'workflows', 'research-chat', 'app'].map(name => [name + '.js', 'text/javascript; charset=utf-8']),
   ['torch.png', 'image/png'],
 ];
 const content = await Promise.all(assets.map(async ([name, type]) => {

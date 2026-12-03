@@ -9,6 +9,7 @@
   <link rel="icon" href="torch.png" type="image/png">
   <link rel="stylesheet" href="styles.css?v=4">
   <script src="data.js?v=3" defer></script>
+  <script src="sverdlovsk-catalog.js?v=1" defer></script>
   <script src="pasler-data.js" defer></script>
   <script src="pasler-archive.js" defer></script>
   <script src="research.js?v=3" defer></script>
@@ -41,13 +42,13 @@
     </section>
 
     <section class="wrap section cases" id="cases" aria-labelledby="cases-title">
-      <div class="section-title"><h2 id="cases-title">Исследовательские кейсы</h2><p>Посмотрите, какие вопросы можно задать данным Telegram.</p></div>
+      <div class="section-title"><h2 id="cases-title">Исследовательские кейсы</h2><p>Посмотрите, какие темы уже были исследованы с помощью Светильника.</p></div>
       <div class="politics-carousel" role="region" aria-roledescription="карусель" aria-label="Исследования региональной повестки">
         <article class="politics-case" id="politics-slide" aria-labelledby="politics-question">
           <div class="politics-copy">
-            <div class="case-label" id="politics-region">Политика · Мурманская область</div>
-            <h3 id="politics-question">Что волнует жителей Мурманской области?</h3>
-            <p id="politics-scope">Для Мурманского отделения «Яблока» команда изучила открытые каналы и чаты за 2023–2026 годы.</p>
+            <div class="case-label" id="politics-region">Политика · Свердловская область</div>
+            <h3 id="politics-question">Кто из политиков Свердловской области получает наибольшее количество положительных реакций в Telegram?</h3>
+            <p id="politics-scope">Сравнили отклик на публикации о пяти политиках в каналах и чатах Свердловской области.</p>
             <div class="politics-actions">
               <button type="button" class="case-link" id="politics-details" hidden>Как получили результат <span aria-hidden="true">↗</span></button>
               <a class="case-link" id="politics-archive" href="#assistant" data-scenario="archive">Открыть сводку <span aria-hidden="true">↗</span></a>
@@ -69,9 +70,9 @@
         </div>
       </div>
       <div class="case-grid">
-        <article class="case-card marketing"><div class="case-label">Маркетинг</div><h3>Как люди реагируют на рекламу?</h3><p>Сравните отклик на короткое видео, карточку услуги и публикацию с отзывом.</p><a class="case-link" href="#assistant" data-scenario="marketing">Сравнить форматы <span aria-hidden="true">↗</span></a></article>
-        <article class="case-card business"><div class="case-label">Бизнес · Из интервью</div><h3>Как пациенты выбирают стоматологию?</h3><p>Разберите, что спрашивают о цене и врачах и какие рекомендации вызывают доверие.</p><a class="case-link" href="#assistant" data-scenario="dental">Разобрать аудиторию <span aria-hidden="true">↗</span></a></article>
-        <article class="case-card science"><div class="case-label">Наука</div><h3>Где обсуждают вандализм?</h3><p>Соберите корпус публикаций и проверьте, как меняется выборка, если искать по описаниям события.</p><a class="case-link" href="#assistant" data-scenario="vandal">Собрать публикации <span aria-hidden="true">↗</span></a></article>
+        <article class="case-card marketing"><div class="case-label">Маркетинг</div><h3>Как люди реагируют на ваш бренд?</h3><p>Найдите упоминания бренда в Telegram и разберите, что вызывает положительный или отрицательный отклик.</p><a class="case-link" href="#assistant" data-scenario="ostrovok">Исследовать контекст <span aria-hidden="true">↗</span></a></article>
+        <article class="case-card business"><div class="case-label">Бизнес</div><h3>Как целевая аудитория общается в естественной среде?</h3><p>Посмотрите, что обсуждают люди, на какой контент реагируют и что сохраняют себе.</p><a class="case-link" href="#assistant" data-scenario="audience">Разобрать аудиторию <span aria-hidden="true">↗</span></a></article>
+        <article class="case-card science"><div class="case-label">Наука</div><h3>Напишите исследование быстрее</h3><p>Соберите упоминания предмета исследования в Telegram, комментарии и реакции в одной выборке.</p><a class="case-link" href="#assistant" data-scenario="vandal">Собрать выборку <span aria-hidden="true">↗</span></a></article>
       </div>
     </section>
 
@@ -107,9 +108,20 @@
     <section class="wrap section advantages" id="advantages" aria-labelledby="advantages-title">
       <div class="section-title"><h2 id="advantages-title">Что даёт Светильник</h2></div>
       <div class="advantage-grid">
-        <article><span class="advantage-icon" aria-hidden="true">▦</span><h3>Каналы и чаты в одной выборке</h3><p>Сравните, как тему освещают каналы и что о ней пишут в открытых обсуждениях.</p></article>
-        <article><span class="advantage-icon" aria-hidden="true">◉</span><h3>Отклик аудитории по группам</h3><p>Посмотрите количество и долю положительных, отрицательных и неоднозначных реакций под каждой публикацией.</p></article>
+        <article><span class="advantage-icon" aria-hidden="true">▦</span><h3>Все данные из Telegram в одном месте</h3><p>Каналы, чаты, публикации, комментарии, пересылки и реакции в одной исследовательской выборке.</p></article>
+        <article><span class="advantage-icon" aria-hidden="true">◉</span><h3>Отклик аудитории</h3><p>Посмотрите количество и долю положительных, отрицательных и неоднозначных реакций под каждой публикацией.</p></article>
         <article><span class="advantage-icon" aria-hidden="true">↓</span><h3>Проверяемые выводы</h3><p>Откройте публикации, на которых основан вывод, или выгрузите всю выборку с параметрами запроса в Excel.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap section benefits" aria-labelledby="benefits-title">
+      <div class="section-title"><h2 id="benefits-title">Преимущества Светильника</h2></div>
+      <div class="benefit-grid">
+        <article><strong>Несколько минут</strong><p>Исследование занимает минуты, а не дни и месяцы.</p></article>
+        <article><strong>Естественный отклик</strong><p>Смотрим на анонимные реакции, которые люди свободно ставят в привычной среде.</p></article>
+        <article><strong>Сложные темы</strong><p>Помогаем исследовать вопросы, которые трудно изучать вживую.</p></article>
+        <article><strong>4 990 ₽ в месяц</strong><p>Неограниченное число исследований вместо сотен тысяч рублей за классические исследования.</p></article>
+        <article><strong>Разметка реакций</strong><p>Делим реакции на положительные и отрицательные, чтобы видеть направление отклика.</p></article>
       </div>
     </section>
 
@@ -118,16 +130,16 @@
         <div class="method-copy">
           <p class="eyebrow">Методика</p>
           <h2 id="method-title">Как устроено исследование</h2>
-          <p>Цель полной версии — каталог всех доступных открытых каналов и чатов Telegram. Глубина истории и доступные показатели зависят от источника и периода.</p>
+          <p>Исследование начинается с прозрачной выборки: источников, периода и темы. Результат можно проверить по публикациям и выгрузке.</p>
           <button type="button" class="button method-button" data-catalog>Посмотреть каталог источников <span aria-hidden="true">↗</span></button>
         </div>
         <div class="method-details">
           <ol class="method-steps">
-            <li><strong>Задаём границы выборки</strong><p>Выбираем период, регион, категории источников и поисковые выражения.</p></li>
+            <li><strong>Задаём границы выборки</strong><p>Выбираем период, Свердловскую область, категории источников и поисковые выражения.</p></li>
             <li><strong>Сохраняем первичные данные</strong><p>Включаем доступный текст, даты, источники, просмотры, пересылки, комментарии и реакции.</p></li>
-            <li><strong>Считаем реакции</strong><p>У каждой группы есть количество и доля от всех реакций на публикацию. Контекст помогает понять, на что именно реагирует аудитория.</p></li>
+            <li><strong>Считаем реакции</strong><p>Складываем реакции в группах и считаем их долю от всех реакций на публикацию.</p></li>
           </ol>
-          <details class="reaction-details"><summary>Справочник реакций <span aria-hidden="true">＋</span></summary><div class="reaction-key" id="reaction-key"></div><p class="method-note">Неоднозначные и пользовательские эмодзи без правила попадают в группу «Без классификации». Доля отрицательных реакций описывает отклик на публикацию в выбранных источниках.</p></details>
+          <details class="reaction-details"><summary>Какие реакции считаем положительными и отрицательными <span aria-hidden="true">＋</span></summary><div class="reaction-key" id="reaction-key"></div><p class="method-note">Реакции, которых нет в этих двух списках, не включаются в сравнение положительного и отрицательного отклика. Показатели относятся к публикациям в выбранных источниках.</p></details>
         </div>
       </div>
     </section>
@@ -141,6 +153,9 @@
         <li><strong>ТАЛЕНТО</strong></li>
         <li><strong>Белая трость</strong></li>
         <li><strong>ГИРМАП</strong></li>
+        <li><strong>ИП Тихонов Валерий Александрович</strong></li>
+        <li><strong>ООО «Гринтех»</strong></li>
+        <li><strong>ООО «ТН ПОВОЛЖЬЕ»</strong></li>
       </ul>
     </section>
   </main>
