@@ -1,7 +1,7 @@
 (() => {
   const { scenarios, regions, categories, defaults, parseRequest, refinement, getResults, analyse, columnsFor, normalize } = researchDemo;
   const { sources, snapshotDate } = demoData;
-  const catalogSources = Array.isArray(globalThis.sverdlovskCatalog) ? globalThis.sverdlovskCatalog : [];
+  const catalogSources = typeof sverdlovskCatalog !== 'undefined' && Array.isArray(sverdlovskCatalog) ? sverdlovskCatalog : [];
   const workspace = document.querySelector('#assistant');
   const chat = document.querySelector('#chat-scroll');
   const messages = document.querySelector('#messages');
@@ -1051,6 +1051,7 @@
   const caseLabel = document.querySelector('#politics-region');
   const caseTitle = document.querySelector('#politics-question');
   const caseScope = document.querySelector('#politics-scope');
+  const spotlightNote = document.querySelector('#spotlight-note');
   const caseDetails = document.querySelector('#politics-details');
   const caseArchive = document.querySelector('#politics-archive');
   const { politicalCases } = insights;
@@ -1098,6 +1099,8 @@
     caseScope.textContent = selected.scope;
     facts[0].querySelector('strong').textContent = selected.answer;
     facts[0].querySelector('span').textContent = selected.result;
+    spotlightNote.textContent = selected.legalNote || '';
+    spotlightNote.hidden = !selected.legalNote;
     facts[1].querySelector('span').textContent = selected.method;
     caseArchive.hidden = !selected.archive;
     [...casePages.children].forEach((page, position) => page.setAttribute('aria-pressed', String(position === caseIndex)));
