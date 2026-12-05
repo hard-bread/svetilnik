@@ -126,7 +126,7 @@
   // Public GitHub Pages cannot hold secrets. The OpenAI key stays only in the
   // Cloudflare Worker; this page sends questions to that protected endpoint.
   const apiUrl = 'https://svetilnik-data-api.xyushareshalova.workers.dev/api/chat';
-  const liveAiEnabled = true;
+  const liveAiEnabled = false;
 
   async function askModel(text) {
     if (running) return;
