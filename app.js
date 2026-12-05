@@ -123,9 +123,11 @@
     return section;
   }
 
-  // Public GitHub Pages cannot hold secrets. The AI request goes to the
-  // Cloudflare Worker, where the OpenAI key is stored as a server-side secret.
+  // Public GitHub Pages cannot hold secrets. Keep the live Cloudflare endpoint
+  // available for a later production switch, but run this presentation version
+  // entirely on the built-in local research scenarios.
   const apiUrl = 'https://svetilnik-data-api.xyushareshalova.workers.dev/api/chat';
+  const liveAiEnabled = false;
 
   async function askModel(text) {
     if (running) return;
@@ -174,6 +176,11 @@
   }
 
   async function checkModel() {
+    if (!liveAiEnabled) {
+      modelAvailable = false;
+      chatNote.textContent = 'Демо-ассистент · Telegram · Свердловская область';
+      return;
+    }
     try {
       const response = await fetch(apiUrl);
       const data = await response.json();
