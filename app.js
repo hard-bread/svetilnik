@@ -1,7 +1,7 @@
 (() => {
   const { scenarios, regions, categories, defaults, parseRequest, refinement, getResults, analyse, columnsFor, normalize } = researchDemo;
   const { sources, snapshotDate } = demoData;
-  const catalogSources = Array.isArray(globalThis.sverdlovskCatalog) ? globalThis.sverdlovskCatalog : [];
+  const catalogSources = typeof sverdlovskCatalog !== 'undefined' && Array.isArray(sverdlovskCatalog) ? sverdlovskCatalog : [];
   const workspace = document.querySelector('#assistant');
   const chat = document.querySelector('#chat-scroll');
   const messages = document.querySelector('#messages');
