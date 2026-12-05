@@ -123,11 +123,10 @@
     return section;
   }
 
-  // Public GitHub Pages cannot hold secrets. Keep the live Cloudflare endpoint
-  // available for a later production switch, but run this presentation version
-  // entirely on the built-in local research scenarios.
+  // Public GitHub Pages cannot hold secrets. The OpenAI key stays only in the
+  // Cloudflare Worker; this page sends questions to that protected endpoint.
   const apiUrl = 'https://svetilnik-data-api.xyushareshalova.workers.dev/api/chat';
-  const liveAiEnabled = false;
+  const liveAiEnabled = true;
 
   async function askModel(text) {
     if (running) return;
@@ -198,6 +197,12 @@
   function begin(text, scenario) {
     if (running) return;
     userMessage(text);
+    const directRank = !scenario && insights.rankRequest(text, ranking);
+    if (directRank) {
+      current = pending = audience = null;
+      showRank(directRank);
+      return;
+    }
     if (guided.handle(text, scenario)) {
       current = pending = ranking = audience = null;
       paslerStage = '';
